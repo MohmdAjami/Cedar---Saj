@@ -15,6 +15,17 @@ export function statusLabel(status, method) {
   return "Cancelled";
 }
 
+// How the customer gets the food
+export function methodLabel(method) {
+  if (method === "delivery") return "Delivery";
+  return method === "counter" ? "Walk-in" : "Pick-up";
+}
+
+export function paymentLabel(payment) {
+  if (payment === "whish") return "Whish";
+  return payment === "cash" ? "Cash" : "Card";
+}
+
 // 7 -> "CS-0007"
 export function orderNumber(id) {
   return "CS-" + String(id).padStart(4, "0");
@@ -24,13 +35,17 @@ export function isFinished(order) {
   return order.status === "delivered" || order.status === "cancelled";
 }
 
+export function itemsText(count) {
+  return count === 1 ? "1 item" : `${count} items`;
+}
+
 export function countItems(order) {
   return order.items.reduce((sum, item) => sum + item.qty, 0);
 }
 
 // "2× Fattoush, 1× Pepsi": the order in one line
 export function itemsLine(order) {
-  return order.items.map((item) => `${item.qty}× ${item.name}`).join(", ");
+  return order.items.map((item) => `${item.qty}× ${item.name}${item.notes ? ` (${item.notes})` : ""}`).join(", ");
 }
 
 // The team can cancel an order until it leaves the restaurant

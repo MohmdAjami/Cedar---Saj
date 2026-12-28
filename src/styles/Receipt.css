@@ -1,0 +1,48 @@
+.receipt {
+  width: 290px;
+  padding: 24px 20px 30px;
+  background: #fff;
+  color: #17211c;
+  font: 400 0.95rem/1.4 "Barlow Semi Condensed", var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt h3 { font-size: 1.4rem; text-align: center; }
+.receipt p { margin: 0 0 10px; text-align: center; overflow-wrap: anywhere; }
+.receipt .receipt-number { font-size: 1.7rem; font-weight: 600; margin: 0; }
+
+.receipt ul {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 10px 0 0;
+  border-top: 1px dashed #8b968f;
+}
+
+.receipt li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.receipt li small { display: block; padding-left: 12px; font-size: 0.85rem; overflow-wrap: anywhere; }
+.receipt .receipt-total { font-size: 1.25rem; font-weight: 600; }
+
+/* The copy inside the order panel is only for the printer */
+.print-only { display: none; }
+
+@media print {
+  @page { margin: 3mm; }
+
+  /* Hide the screen. The receipt leaves its place and starts at the top of the
+     paper, and a long one continues on the next page. */
+  #root { height: 90vh; overflow: hidden; }
+  body * { visibility: hidden; }
+  .drawer-back, .drawer { position: static; animation: none; }
+  .print-only { display: block; }
+  .receipt, .receipt * { visibility: visible; }
+
+  .receipt {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    max-width: 74mm;
+    padding: 0;
+    animation: none;
+  }
+}

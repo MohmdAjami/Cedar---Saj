@@ -30,7 +30,8 @@ function Menu() {
     const fetchMenu = async () => {
       try {
         const res = await axios.get(`${API}/menu`);
-        setDishes(res.data);
+        // The extras are only added to a dish at the counter
+        setDishes(res.data.filter((dish) => dish.category !== "Extras"));
       } catch (err) {
         setError("Sorry, we couldn't load the menu. Please refresh the page.");
       }

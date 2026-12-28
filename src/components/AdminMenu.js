@@ -1,12 +1,12 @@
 import { useContext, useEffect, useState } from "react";
 import axios from "axios";
 import { AuthContext } from "../context/AuthContext";
-import { CATEGORIES } from "../utils/menu";
+import { ADMIN_CATEGORIES } from "../utils/menu";
 import { API, errorMessage, imageUrl, withToken } from "../utils/api";
 import { formatPrice } from "../utils/storage";
 
 const EMPTY = {
-  name: "", arabic: "", category: "Mezze", price: "", prepTime: "", description: "",
+  name: "", arabic: "", category: "Mezze", price: "", prepTime: "", description: "", ingredients: "",
   vegetarian: false, spicy: false, popular: false,
 };
 const MAX_IMAGE = 2 * 1024 * 1024; // 2 MB, the same limit as the server
@@ -63,7 +63,7 @@ function AdminMenu() {
     setEditId(dish.id);
     setForm({
       name: dish.name, arabic: dish.arabic, category: dish.category, price: dish.price,
-      prepTime: dish.prepTime, description: dish.description, vegetarian: dish.vegetarian,
+      prepTime: dish.prepTime, description: dish.description, ingredients: dish.ingredients, vegetarian: dish.vegetarian,
       spicy: dish.spicy, popular: dish.popular,
     });
     setFile(null);
@@ -130,7 +130,7 @@ function AdminMenu() {
             <div className="field">
               <label htmlFor="category">Category *</label>
               <select id="category" name="category" value={form.category} onChange={handleChange}>
-                {CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+                {ADMIN_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
               </select>
             </div>
             <div className="field">
@@ -145,6 +145,10 @@ function AdminMenu() {
           <div className="field">
             <label htmlFor="description">Description *</label>
             <textarea id="description" name="description" rows="3" value={form.description} onChange={handleChange} required />
+          </div>
+          <div className="field">
+            <label htmlFor="ingredients">Can be left out (with commas between them)</label>
+            <input id="ingredients" name="ingredients" value={form.ingredients} onChange={handleChange} maxLength="255" placeholder="Tomato, Onion, Garlic sauce" />
           </div>
           <div className="checks">
             <label><input type="checkbox" name="vegetarian" checked={form.vegetarian} onChange={handleChange} /> Vegetarian</label>

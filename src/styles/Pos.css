@@ -1,0 +1,294 @@
+/* The counter screen. It is a tool and not a shop: solid keys colored by
+   category on a steel counter, and one white paper ticket. */
+.staff.at-counter { grid-template-columns: 74px minmax(0, 1fr); }
+.at-counter .sidebar { padding: 18px 10px; align-items: center; }
+.at-counter .sidebar-brand span,
+.at-counter .sidebar nav span { display: none; }
+.at-counter .sidebar button { padding: 13px; }
+.at-counter .sidebar-footer { flex-direction: column; }
+.at-counter .sidebar-footer [data-tip]::after { right: auto; bottom: auto; left: calc(100% + 16px); top: 25%; transform: none; }
+.at-counter .staff-main { padding: 0; }
+.at-counter .staff-header { display: none; }
+
+.pos {
+  --steel: #dde3e4;
+  --ink: #17211c;
+  --ok: #1d6b4a;
+  --stop: #b3261e;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  height: 100vh;
+  background: var(--steel);
+  color: var(--ink);
+  font-family: "Barlow Semi Condensed", var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.staff-main > .pos { animation: none; }
+body[data-theme="dark"] .pos { --steel: #263033; }
+
+.pos button,
+.pos input,
+.pos select { font: 500 1.05rem/1.2 "Barlow Semi Condensed", var(--font-body); color: inherit; }
+.pos button { border: none; border-radius: 6px; cursor: pointer; touch-action: manipulation; }
+.pos button:focus-visible,
+.pos input:focus-visible,
+.pos select:focus-visible { outline: 3px solid #f2b632; outline-offset: 1px; }
+.pos button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.pos input,
+.pos select {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #aab5b3;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.pos-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.pos .pos-search { flex: none; height: 50px; font-size: 1.2rem; }
+
+/* One color for each category, on its tab and on its keys */
+.key-all { --key: #17211c; }
+.key-mezze { --key: #7a5c12; }
+.key-salads { --key: #2d6b2f; }
+.key-bakery { --key: #9a4a12; }
+.key-grills { --key: #a32a22; }
+.key-main-dishes { --key: #6d2f5f; }
+.key-desserts { --key: #a02c5c; }
+.key-drinks { --key: #126a6c; }
+.key-soft-drinks { --key: #245a9e; }
+.key-extras { --key: #4a5561; }
+
+.pos-groups { display: flex; flex: none; flex-wrap: wrap; gap: 6px; }
+
+.pos-groups button {
+  flex: 1 0 auto;
+  height: 40px;
+  padding: 0 14px;
+  background: #fff;
+  color: var(--key, #17211c);
+  box-shadow: inset 0 -4px 0 var(--key, #17211c);
+}
+
+.pos-groups button.active { background: var(--key, #17211c); color: #fff; }
+
+.pos-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  grid-auto-rows: 84px;
+  gap: 8px;
+}
+
+.pos-keys p { grid-column: 1 / -1; color: var(--text); }
+
+.pos .pos-key {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--key, #17211c);
+  color: #fff;
+  text-align: left;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.25);
+}
+
+.pos .pos-key:hover:not(:disabled) { filter: brightness(1.12); }
+.pos .pos-key:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+.pos-key-name { font-size: 1.12rem; font-weight: 600; line-height: 1.12; padding-right: 20px; }
+.pos-key-price { opacity: 0.9; }
+.pos-key-left { position: absolute; right: 10px; bottom: 11px; font-size: 0.9rem; }
+
+.pos-key b {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 26px;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--key, #17211c);
+  line-height: 26px;
+  text-align: center;
+  animation: pop 0.18s ease-out;
+}
+
+/* The paper ticket */
+.pos-side { display: flex; flex-direction: column; min-height: 0; padding: 16px 16px 16px 0; }
+
+.pos-held {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  color: var(--text);
+}
+
+.pos-held span { flex: none; }
+.pos-held button { flex: none; padding: 9px 12px; background: #f2b632; color: #17211c; }
+
+.pos-ticket {
+  --tooth: 9px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 16px 20px;
+  border: none;
+  background: #fff;
+  color: var(--ink);
+  /* The torn edge of the paper */
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+    linear-gradient(135deg, #000 50%, #0000 0) bottom left / calc(var(--tooth) * 2) var(--tooth) repeat-x,
+    linear-gradient(225deg, #000 50%, #0000 0) bottom left / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+}
+
+.pos-methods { display: grid; flex: none; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.pos-methods button { height: 42px; background: #eaeeee; }
+.pos button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+.pos-customer { display: grid; flex: none; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 0; }
+.pos-customer > :only-child,
+.pos-customer .wide { grid-column: 1 / -1; }
+.pos-customer label { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.pos-customer label input { width: 130px; flex: none; }
+.pos-customer label small { color: #56615b; white-space: normal; }
+.pos-customer p { margin: 0; color: var(--ok); font-weight: 600; }
+
+.pos-lines {
+  flex: 1;
+  min-height: 90px;
+  margin: 0 -16px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-block: 1px dashed #aab5b3;
+}
+
+.pos-lines li {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 8px 16px;
+  border-bottom: 1px solid #edf0f0;
+}
+
+.pos-lines li.open { background: #fdf3d6; }
+.pos-lines .pos-empty { display: block; padding: 28px 16px; color: #56615b; text-align: center; border: none; }
+
+.pos-qty { display: grid; grid-template-columns: 30px 1fr 30px; align-items: center; text-align: center; }
+.pos-qty button { height: 32px; padding: 0; background: #e6ebeb; font-size: 1.2rem; }
+
+.pos .pos-line { display: flex; flex-direction: column; padding: 4px 0; background: none; text-align: left; line-height: 1.25; overflow-wrap: anywhere; }
+.pos-line-name { font-size: 1.12rem; font-weight: 600; }
+.pos-out { color: var(--stop); font-weight: 600; }
+.pos-add { color: var(--ok); font-weight: 600; }
+.pos-ask { color: #3f4a86; font-weight: 600; }
+.pos-hint { color: #56615b; font-size: 0.95rem; text-decoration: underline; }
+.pos-line-price { padding-top: 5px; font-weight: 600; }
+
+.pos-bottom { flex: none; padding-top: 10px; }
+.pos-bottom p { display: flex; justify-content: space-between; margin: 0; }
+.pos-more { display: grid; grid-template-columns: 1fr 124px; gap: 6px; margin-bottom: 8px; }
+.pos-bottom .pos-total { align-items: baseline; margin: 2px 0 8px; font-size: 1.2rem; }
+.pos-total strong { font-size: 2.1rem; line-height: 1.1; }
+.pos .pos-error { display: block; margin: 0 0 8px; color: var(--stop); font-weight: 600; }
+
+.pos-actions { display: flex; gap: 6px; }
+.pos-actions button { flex: 1; min-height: 52px; padding: 0 12px; background: #e6ebeb; }
+.pos-actions .pos-primary { flex: 2; }
+.pos .danger { background: var(--stop); color: #fff; }
+.pos .pos-primary { background: var(--ok); color: #fff; font-size: 1.2rem; font-weight: 600; }
+
+/* The changes of a dish, and the payment */
+.pos-sheet { display: flex; flex-direction: column; gap: 20px; max-width: 760px; padding: 22px; border-radius: 6px; background: #fff; }
+.pos-sheet header { display: flex; align-items: center; gap: 16px; }
+.pos-sheet header h2 { margin: 0; font: 600 1.8rem/1.1 "Barlow Semi Condensed", var(--font-body); }
+.pos-sheet header > span { font-size: 1.3rem; }
+.pos-sheet header .pos-primary { margin-left: auto; min-width: 120px; height: 50px; }
+.pos-sheet header button:not(.pos-primary) { height: 44px; padding: 0 16px; background: #e6ebeb; }
+.pos-sheet h3 { margin: 0 0 8px; font: 600 1.1rem "Barlow Semi Condensed", var(--font-body); }
+.pos-split { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; padding: 10px 14px; background: #fdf3d6; }
+.pos-split button { padding: 10px 14px; background: var(--ink); color: #fff; }
+
+.pos-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pos-chips button { min-height: 48px; padding: 0 18px; background: #eaeeee; font-size: 1.1rem; }
+.pos .out button[aria-pressed="true"] { background: var(--stop); text-decoration: line-through; }
+.pos .add button[aria-pressed="true"] { background: var(--ok); }
+.pos .ask button[aria-pressed="true"] { background: #3f4a86; }
+.pos-chips + input { margin-top: 10px; }
+
+.pos-due { margin-left: auto; text-align: right; }
+.pos-due strong { display: block; font-size: 2.6rem; line-height: 1; }
+.pos-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pos-pair button { height: 72px; background: #eaeeee; font-size: 1.5rem; font-weight: 600; }
+.pos-pair.small { margin-top: -10px; }
+.pos-pair.small button { height: 48px; font-size: 1.1rem; }
+.pos .pay-cash[aria-pressed="true"] { background: var(--ok); }
+.pos .pay-whish[aria-pressed="true"] { background: #c8102e; }
+
+.pos-notes { display: flex; gap: 8px; }
+.pos-notes button { flex: 1; height: 58px; background: #dcebe2; font-size: 1.3rem; font-weight: 600; }
+.pos-received { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.pos .pos-received input { height: 52px; font-size: 1.4rem; }
+
+.pos-change { display: flex; align-items: baseline; gap: 14px; margin: 0; padding: 12px 16px; background: #dcebe2; }
+.pos-change strong { font-size: 2rem; line-height: 1.1; }
+.pos-change.short { background: #f9dedc; color: var(--stop); }
+.pos-help { margin: 10px 0 0; }
+.pos .pos-send { min-height: 64px; }
+
+.pos-done { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 28px; max-width: 860px; margin: auto; align-items: center; }
+.pos-done-text { color: var(--text); }
+.pos-done-text > p { margin: 0 0 6px; font-size: 1.2rem; }
+.pos-done-text h2 { margin: 0; font: 700 5rem/1 "Barlow Semi Condensed", var(--font-body); }
+.pos-done-text .pos-change { margin: 18px 0; color: #17211c; }
+.pos-done .pos-actions { margin-top: 22px; }
+.pos-done .pos-actions button:not(.pos-primary) { background: #fff; color: #17211c; }
+/* The receipt comes out of the printer */
+.pos-done .receipt { animation: feed 0.6s steps(9); }
+@keyframes feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
+.pos-switch { display: none; }
+
+@media (max-width: 1100px) {
+  .pos { grid-template-columns: minmax(0, 1fr) 340px; }
+  .pos-done { grid-template-columns: minmax(0, 1fr); }
+  .pos-done .receipt { margin: 0 auto; }
+}
+
+/* Phones and small tablets: the keys or the ticket, with a button to switch */
+@media (max-width: 860px) {
+  .at-counter .sidebar { padding: 10px; }
+  .at-counter .sidebar button { padding: 8px; }
+  .at-counter .sidebar-footer { flex-direction: row; }
+  .pos { display: flex; flex-direction: column; height: calc(100dvh - 62px); }
+  .pos-main { flex: 1; padding: 10px; }
+  .pos-side { display: none; padding: 10px; }
+  .show-ticket .pos-main { display: none; }
+  .show-ticket .pos-side { display: flex; flex: 1; }
+  .pos-groups { flex-wrap: nowrap; overflow-x: auto; }
+  .pos-keys { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); grid-auto-rows: 92px; }
+  .pos-key-name { font-size: 1rem; }
+  .pos .pos-switch { display: block; flex: none; height: 56px; border-radius: 0; background: #17211c; color: #fff; }
+  .pos-sheet { padding: 14px; }
+  .pos-notes { flex-wrap: wrap; }
+  .pos-notes button { flex: 1 0 28%; }
+  .pos-change { flex-wrap: wrap; gap: 4px 12px; }
+}
