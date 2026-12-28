@@ -5,7 +5,9 @@ import CloseIcon from "@mui/icons-material/Close";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import DarkModeOutlinedIcon from "@mui/icons-material/DarkModeOutlined";
 import LightModeOutlinedIcon from "@mui/icons-material/LightModeOutlined";
+import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
 import Logo from "./Logo";
+import { AuthContext } from "../context/AuthContext";
 import { CartContext } from "../context/CartContext";
 import { ThemeContext } from "../context/ThemeContext";
 import "../styles/NavBar.css";
@@ -21,6 +23,7 @@ const links = [
 
 function NavBar() {
   const [openLinks, setOpenLinks] = useState(false);
+  const { user } = useContext(AuthContext);
   const { cartCount } = useContext(CartContext);
   const { theme, toggleTheme } = useContext(ThemeContext);
 
@@ -46,12 +49,23 @@ function NavBar() {
               {link.label}
             </NavLink>
           ))}
+          {user?.role === "admin" && <NavLink to="/admin" onClick={closeMenu}>Admin</NavLink>}
         </nav>
 
         <div className="nav-actions">
           <button className="icon-btn" onClick={toggleTheme} aria-label="Switch light or dark theme">
             {theme === "light" ? <DarkModeOutlinedIcon /> : <LightModeOutlinedIcon />}
           </button>
+
+          <Link
+            to={user ? "/account" : "/login"}
+            className="icon-btn"
+            onClick={closeMenu}
+            aria-label={user ? "My account" : "Log in"}
+            title={user ? user.name : "Log in"}
+          >
+            <PersonOutlinedIcon />
+          </Link>
 
           <Link to="/cart" className="icon-btn cart-btn" onClick={closeMenu} aria-label="Open cart">
             <ShoppingBagOutlinedIcon />
