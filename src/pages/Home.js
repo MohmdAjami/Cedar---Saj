@@ -63,7 +63,7 @@ function Home() {
               </Link>
             </div>
             <div className="hero-stats">
-              <div><strong>18+</strong><span>Dishes</span></div>
+              <div><strong>39</strong><span>Dishes</span></div>
               <div><strong>4.9★</strong><span>Rating</span></div>
               <div><strong>30 min</strong><span>Delivery</span></div>
             </div>
@@ -71,13 +71,13 @@ function Home() {
 
           <div className="hero-visual">
             <div className="hero-circle">
-              <img src={`${process.env.PUBLIC_URL}/images/mixed-grill.svg`} alt="Mixed grill platter" />
+              <img src={`${process.env.PUBLIC_URL}/images/mezze-platter.jpg`} alt="Mezze platter" />
             </div>
             <div className="hero-mini mini-1">
-              <img src={`${process.env.PUBLIC_URL}/images/hummus.svg`} alt="Hummus" />
+              <img src={`${process.env.PUBLIC_URL}/images/hummus.jpg`} alt="Hummus" />
             </div>
             <div className="hero-mini mini-2">
-              <img src={`${process.env.PUBLIC_URL}/images/manakish.svg`} alt="Za'atar manakish" />
+              <img src={`${process.env.PUBLIC_URL}/images/manakish.jpg`} alt="Za'atar manakish" />
             </div>
             <div className="hero-chip chip-1">🔥 Fresh from the grill</div>
             <div className="hero-chip chip-2">⭐ 2,000+ happy guests</div>

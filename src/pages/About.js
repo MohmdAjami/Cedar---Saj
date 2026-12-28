@@ -36,7 +36,7 @@ function About() {
 
       <section className="section container about-intro">
         <div className="about-image">
-          <img src={`${process.env.PUBLIC_URL}/images/manakish.svg`} alt="Za'atar manakish fresh from the saj" />
+          <img src={`${process.env.PUBLIC_URL}/images/manakish.jpg`} alt="Za'atar manakish fresh from the saj" />
           <div className="about-badge">
             <strong>14</strong>
             <span>years of cooking</span>

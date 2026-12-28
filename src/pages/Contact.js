@@ -70,7 +70,7 @@ function Contact() {
               <li><EmailOutlinedIcon /> <span>hello@cedarandsaj.example</span></li>
               <li><AccessTimeIcon /> <span>Every day, 8:00 AM – 11:00 PM</span></li>
             </ul>
-            <img src={`${process.env.PUBLIC_URL}/images/coffee.svg`} alt="Lebanese coffee" />
+            <img src={`${process.env.PUBLIC_URL}/images/coffee.jpg`} alt="Lebanese coffee" />
           </div>
 
           <div className="rightSide">
