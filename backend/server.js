@@ -11,7 +11,10 @@ app.use(cors()); // allow requests from the React app
 app.use(express.json()); // to parse JSON bodies
 
 const DELIVERY_FEE = 2;
-const STATUSES = ["received", "preparing", "on_the_way", "delivered", "cancelled"];
+
+// An order moves one step at a time and never goes back
+const DELIVERY_STEPS = ["received", "preparing", "ready", "on_the_way", "delivered"];
+const PICKUP_STEPS = ["received", "preparing", "ready", "delivered"];
 
 // ---------------------------------------------------------------
 // Helpers
@@ -93,6 +96,22 @@ const checkLogin = (req, res, next) => {
     req.user = data[0]; // the next functions know who is asking
     next();
   });
+};
+
+// The user must work in the restaurant (used after checkLogin)
+const checkStaff = (req, res, next) => {
+  if (req.user.role !== "cashier" && req.user.role !== "admin") {
+    return res.status(403).json({ error: "Only the restaurant team can do this." });
+  }
+  next();
+};
+
+// The user must be a cashier (used after checkLogin)
+const checkCashier = (req, res, next) => {
+  if (req.user.role !== "cashier") {
+    return res.status(403).json({ error: "Only cashiers can do this." });
+  }
+  next();
 };
 
 // The user must be an admin (used after checkLogin)
@@ -205,7 +224,7 @@ app.get("/users", checkLogin, checkAdmin, (req, res) => {
 app.put("/users/:id/role", checkLogin, checkAdmin, (req, res) => {
   const { id } = req.params;
   const role = text(req.body.role);
-  if (role !== "customer" && role !== "admin") {
+  if (role !== "customer" && role !== "cashier" && role !== "admin") {
     return res.status(400).json({ error: "Unknown role." });
   }
   // So the restaurant never ends up without an admin
@@ -354,7 +373,15 @@ app.delete("/menu/:id", checkLogin, checkAdmin, (req, res) => {
 // Orders
 // ---------------------------------------------------------------
 
-// Add the items to each order, then send the orders to React
+// Remember when a status started and who set it
+function saveStep(orderId, userId, status) {
+  const q = "INSERT INTO order_steps (order_id, user_id, status) VALUES (?, ?, ?)";
+  db.query(q, [orderId, userId, status], (err) => {
+    if (err) console.log(err);
+  });
+}
+
+// Add the items and the steps to each order, then send the orders to React
 function sendOrders(res, orders) {
   if (orders.length === 0) return res.json([]);
 
@@ -368,7 +395,18 @@ function sendOrders(res, orders) {
       order.total = Number(order.total);
       order.items = items.filter((item) => item.order_id === order.id);
     }
-    return res.json(orders);
+
+    const q2 =
+      "SELECT order_steps.order_id, order_steps.status, order_steps.created_at AS createdAt, " +
+      "users.name AS doneBy FROM order_steps LEFT JOIN users ON users.id = order_steps.user_id " +
+      "WHERE order_steps.order_id IN (?) ORDER BY order_steps.id";
+    db.query(q2, [ids], (err2, steps) => {
+      if (err2) return databaseError(res, err2);
+      for (const order of orders) {
+        order.steps = steps.filter((step) => step.order_id === order.id);
+      }
+      return res.json(orders);
+    });
   });
 }
 
@@ -387,8 +425,8 @@ app.get("/my-orders", checkLogin, (req, res) => {
   });
 });
 
-// Admin: all the orders
-app.get("/orders", checkLogin, checkAdmin, (req, res) => {
+// Cashier and admin: all the orders
+app.get("/orders", checkLogin, checkStaff, (req, res) => {
   db.query(SELECT_ORDERS + "ORDER BY orders.id DESC", (err, orders) => {
     if (err) return databaseError(res, err);
     return sendOrders(res, orders);
@@ -468,6 +506,7 @@ app.post("/orders", checkLogin, (req, res) => {
           db.query("DELETE FROM orders WHERE id = ?", [orderId], () => {});
           return databaseError(res, err3);
         }
+        saveStep(orderId, req.user.id, "received");
         return res.status(201).json({ id: orderId, total, estimate, method });
       });
     });
@@ -483,19 +522,56 @@ app.put("/my-orders/:id/cancel", checkLogin, (req, res) => {
     if (result.affectedRows === 0) {
       return res.status(400).json({ error: "This order can no longer be cancelled." });
     }
+    saveStep(req.params.id, req.user.id, "cancelled");
     return res.json({ message: "Order cancelled" });
   });
 });
 
-// Admin: change the status of an order
-app.put("/orders/:id/status", checkLogin, checkAdmin, (req, res) => {
-  const status = text(req.body.status);
-  if (!STATUSES.includes(status)) return res.status(400).json({ error: "Unknown status." });
+// Cashier: move an order to its next step. React sends the status it can see,
+// so a double click or two cashiers can never skip a step.
+app.put("/orders/:id/next", checkLogin, checkCashier, (req, res) => {
+  const { id } = req.params;
+  const current = text(req.body.status);
 
-  db.query("UPDATE orders SET status = ? WHERE id = ?", [status, req.params.id], (err, result) => {
+  db.query("SELECT method, status FROM orders WHERE id = ?", [id], (err, rows) => {
     if (err) return databaseError(res, err);
-    if (result.affectedRows === 0) return res.status(404).json({ error: "Order not found." });
-    return res.json({ message: "Status updated" });
+    if (rows.length === 0) return res.status(404).json({ error: "Order not found." });
+
+    const steps = rows[0].method === "delivery" ? DELIVERY_STEPS : PICKUP_STEPS;
+    const position = steps.indexOf(rows[0].status);
+    const next = steps[position + 1];
+    if (position === -1 || !next) {
+      return res.status(400).json({ error: "This order is already finished." });
+    }
+    if (rows[0].status !== current) {
+      return res.status(409).json({ error: "This order was already updated." });
+    }
+
+    const q = "UPDATE orders SET status = ? WHERE id = ? AND status = ?";
+    db.query(q, [next, id, current], (err2, result) => {
+      if (err2) return databaseError(res, err2);
+      if (result.affectedRows === 0) {
+        return res.status(409).json({ error: "This order was already updated." });
+      }
+      saveStep(id, req.user.id, next);
+      return res.json({ status: next });
+    });
+  });
+});
+
+// Cashier and admin: cancel an order that did not leave the restaurant
+app.put("/orders/:id/cancel", checkLogin, checkStaff, (req, res) => {
+  const { id } = req.params;
+  const q =
+    "UPDATE orders SET status = 'cancelled' " +
+    "WHERE id = ? AND status IN ('received', 'preparing', 'ready')";
+  db.query(q, [id], (err, result) => {
+    if (err) return databaseError(res, err);
+    if (result.affectedRows === 0) {
+      return res.status(400).json({ error: "This order can no longer be cancelled." });
+    }
+    saveStep(id, req.user.id, "cancelled");
+    return res.json({ message: "Order cancelled" });
   });
 });
 
