@@ -18,8 +18,8 @@ Cedar & Saj is a full-stack restaurant ordering website. Customers browse a Leba
 |-----|------------------|
 | **Visitor** | Browse, search, filter and sort the menu, fill the cart, send a contact message, sign up, log in |
 | **Customer** | Everything above + place orders, follow them live, cancel an order before it is prepared, customer dashboard, edit profile |
-| **Cashier** | Own dashboard: a board that moves each order one step at a time, open the full order, cancel it before it leaves, count the stock |
-| **Admin** | Own dashboard: sales overview, follow every order and who moved it, add / edit / delete dishes and stock items with an image, read and delete messages, choose the cashiers and admins |
+| **Cashier** | Own dashboard: takes orders at the counter and on the phone, a board that moves each order one step at a time, open the full order, cancel it before it leaves, count the stock |
+| **Admin** | Own dashboard: takes orders at the counter, sales overview with cash and Whish, follow every order and who moved it, add / edit / delete dishes and stock items with an image, read and delete messages, choose the cashiers and admins |
 
 Also included: responsive design, dark / light theme, favourites and cart saved in the browser.
 
@@ -39,7 +39,7 @@ Cedar---Saj/
 ├── backend/
 │   ├── server.js             # the API
 │   ├── config.js             # connection to MySQL
-│   ├── database.sql          # tables, relationships and the 51 dishes and drinks, and the stock
+│   ├── database.sql          # tables, relationships and the 51 dishes and drinks, the extras, and the stock
 │   └── images/               # images uploaded by the admin
 ├── public/                   # index.html and the food photos
 ├── src/
@@ -73,9 +73,22 @@ An order moves one step at a time, and the server refuses to skip a step:
 | `orders.user_id` → `users.id` | `CASCADE`: the orders of the user are deleted |
 | `order_items.order_id` → `orders.id` | `CASCADE`: the items of the order are deleted |
 | `order_steps.order_id` → `orders.id` | `CASCADE`: the steps of the order are deleted |
+| `orders.taken_by` → `users.id` | `SET NULL`: the order stays without the name of the cashier |
 | `order_steps.user_id` → `users.id` | `SET NULL`: the step stays without a name |
 | `stock_items.menu_item_id` → `menu_items.id` | `SET NULL`: the item stays in the stock |
 | `order_items.menu_item_id` → `menu_items.id` | `SET NULL`: old orders keep the name and price of the dish |
+
+## Counter screen
+
+**New order** is for customers who come to the restaurant or call:
+
+- Walk-in, pick-up or delivery. A phone number that ordered before fills in the name and the address.
+- Each dish can be changed: leave out an ingredient, add an extra with its price, or add a request. One of several equal dishes can be changed alone.
+- Cash (dollars and Lebanese pounds together, with the change to give) or Whish, now or later.
+- Discount, hold an order and serve the next customer, wanted time, printed receipt.
+- Keyboard: type a dish and press Enter.
+
+The exchange rate is `LBP_RATE` in `src/utils/pos.js`. The server calculates every price again.
 
 ## API
 
@@ -91,6 +104,9 @@ An order moves one step at a time, and the server refuses to skip a step:
 | GET | `/my-orders` | Logged in | My orders |
 | PUT | `/my-orders/:id/cancel` | Logged in | Cancel my order |
 | GET | `/orders` | Cashier, admin | All the orders with their steps |
+| POST | `/counter-orders` | Cashier, admin | Order of a walk-in or phone customer, with changes on each dish |
+| GET | `/customers?phone=` | Cashier, admin | Name and address of a customer who ordered before |
+| PUT | `/orders/:id/pay` | Cashier, admin | The customer paid: cash or Whish |
 | PUT | `/orders/:id/next` | Cashier | Move the order to its next step |
 | PUT | `/orders/:id/cancel` | Cashier, admin | Cancel before the order leaves |
 | GET | `/stock` | Cashier, admin | Ingredients and drinks |
@@ -186,6 +202,12 @@ UPDATE users SET role = 'admin' WHERE email = 'your@email.com';
 ![Orders](docs/screenshots/admin-orders.jpg)
 ![Menu management](docs/screenshots/admin-menu.jpg)
 ![Users and roles](docs/screenshots/admin-users.jpg)
+
+### Counter screen
+![New order](docs/screenshots/counter.jpg)
+![Changes](docs/screenshots/counter-changes.jpg)
+![Payment](docs/screenshots/counter-payment.jpg)
+![Receipt](docs/screenshots/counter-receipt.jpg)
 
 ### Cashier board
 ![Cashier board](docs/screenshots/cashier.jpg)
