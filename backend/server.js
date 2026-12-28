@@ -23,6 +23,9 @@ const PICKUP_STEPS = ["received", "preparing", "ready", "delivered"];
 // Always work with clean text, whatever the user sends
 const text = (value) => String(value || "").trim();
 
+// "Tomato, Onion" -> ["Tomato", "Onion"]
+const splitList = (value) => text(value).split(",").map((word) => word.trim()).filter((word) => word);
+
 const isEmail = (value) => /^\S+@\S+\.\S+$/.test(value);
 
 // Write the real error in the terminal and send a simple message to React
@@ -247,7 +250,7 @@ app.get("/menu", (req, res) => {
   const q =
     "SELECT menu_items.id, menu_items.name, arabic, menu_items.category, price, " +
     "menu_items.image, description, vegetarian, spicy, popular, rating, " +
-    "prep_time AS prepTime, stock_items.quantity AS stock " +
+    "prep_time AS prepTime, ingredients, stock_items.quantity AS stock " +
     "FROM menu_items LEFT JOIN stock_items ON stock_items.menu_item_id = menu_items.id " +
     "ORDER BY menu_items.id";
   db.query(q, (err, data) => {
@@ -279,6 +282,7 @@ function readDish(body) {
     spicy: body.spicy === "true" ? 1 : 0,
     popular: body.popular === "true" ? 1 : 0,
     prepTime: Number(body.prepTime),
+    ingredients: splitList(body.ingredients).join(","),
   };
 }
 
@@ -291,6 +295,7 @@ function validateDish(dish) {
   if (!(dish.prepTime > 0 && dish.prepTime <= 240)) {
     return "The preparation time must be between 1 and 240 minutes.";
   }
+  if (dish.ingredients.length > 255) return "The list of ingredients is too long.";
   return "";
 }
 
@@ -305,10 +310,10 @@ app.post("/menu", checkLogin, checkAdmin, upload.single("image"), (req, res) => 
 
   const q =
     "INSERT INTO menu_items (name, arabic, category, price, image, description, " +
-    "vegetarian, spicy, popular, prep_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    "vegetarian, spicy, popular, prep_time, ingredients) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
   const values = [
     dish.name, dish.arabic, dish.category, dish.price, image, dish.description,
-    dish.vegetarian, dish.spicy, dish.popular, dish.prepTime,
+    dish.vegetarian, dish.spicy, dish.popular, dish.prepTime, dish.ingredients,
   ];
   db.query(q, values, (err, data) => {
     if (err) {
@@ -341,10 +346,12 @@ app.put("/menu/:id", checkLogin, checkAdmin, upload.single("image"), (req, res) 
     // 2. Update the dish and keep the old image if no new one was sent
     const q =
       "UPDATE menu_items SET name = ?, arabic = ?, category = ?, price = ?, image = ?, " +
-      "description = ?, vegetarian = ?, spicy = ?, popular = ?, prep_time = ? WHERE id = ?";
+      "description = ?, vegetarian = ?, spicy = ?, popular = ?, prep_time = ?, " +
+      "ingredients = ? WHERE id = ?";
     const values = [
       dish.name, dish.arabic, dish.category, dish.price, newImage || oldImage,
-      dish.description, dish.vegetarian, dish.spicy, dish.popular, dish.prepTime, id,
+      dish.description, dish.vegetarian, dish.spicy, dish.popular, dish.prepTime,
+      dish.ingredients, id,
     ];
     db.query(q, values, (err2) => {
       if (err2) {
@@ -391,13 +398,16 @@ function sendOrders(res, orders) {
   if (orders.length === 0) return res.json([]);
 
   const ids = orders.map((order) => order.id);
-  const q = "SELECT id, order_id, name, price, qty FROM order_items WHERE order_id IN (?)";
+  const q = "SELECT id, order_id, name, price, qty, notes FROM order_items WHERE order_id IN (?)";
   db.query(q, [ids], (err, items) => {
     if (err) return databaseError(res, err);
     for (const item of items) item.price = Number(item.price);
     for (const order of orders) {
       order.deliveryFee = Number(order.deliveryFee);
       order.total = Number(order.total);
+      order.discount = Number(order.discount);
+      order.paid = order.paid === 1;
+      order.cashReceived = order.cashReceived === null ? null : Number(order.cashReceived);
       order.items = items.filter((item) => item.order_id === order.id);
     }
 
@@ -433,9 +443,52 @@ const isStockTooLow = (err) => err.errno === 3819 || err.errno === 4025;
 
 const SELECT_ORDERS =
   "SELECT orders.id, orders.name, orders.phone, orders.method, orders.address, " +
-  "orders.payment, orders.notes, orders.delivery_fee AS deliveryFee, orders.total, " +
-  "orders.estimate, orders.status, orders.created_at AS createdAt, users.email " +
-  "FROM orders INNER JOIN users ON users.id = orders.user_id ";
+  "orders.payment, orders.paid, orders.cash_received AS cashReceived, " +
+  "orders.payment_ref AS paymentRef, orders.wanted_at AS wantedAt, orders.notes, " +
+  "orders.delivery_fee AS deliveryFee, orders.discount, orders.total, " +
+  "orders.estimate, orders.status, orders.created_at AS createdAt, staff.name AS takenBy " +
+  "FROM orders LEFT JOIN users AS staff ON staff.id = orders.taken_by ";
+
+const PAYMENTS = ["cash", "whish", "card"];
+const isPhone = (value) => /^[0-9+\s]{8,}$/.test(value);
+const isQuantity = (item) => item && Number.isInteger(item.id) && Number.isInteger(item.qty) && item.qty >= 1 && item.qty <= 100;
+
+// Money is rounded to cents, because 0.1 + 0.2 is not exactly 0.3 in JavaScript
+const cents = (value) => Math.round(value * 100) / 100;
+
+// Save an order, its items and its steps, and take its drinks from the stock.
+// "order" uses the column names of the table. It is used by the website and the counter.
+function insertOrder(req, res, order, lines, steps, done) {
+  const q = `INSERT INTO orders (${Object.keys(order).join(", ")}) VALUES (?)`;
+  db.query(q, [Object.values(order)], (err, result) => {
+    if (err) return databaseError(res, err);
+    const orderId = result.insertId;
+
+    const q2 = "INSERT INTO order_items (order_id, menu_item_id, name, price, qty, notes) VALUES ?";
+    const rows = lines.map((line) => [orderId, ...line]);
+    db.query(q2, [rows], (err2) => {
+      if (err2) {
+        // Don't keep an order without items
+        db.query("DELETE FROM orders WHERE id = ?", [orderId], () => {});
+        return databaseError(res, err2);
+      }
+
+      // Take its drinks from the stock. If one is missing, MySQL changes nothing.
+      const q3 = SOLD_DRINKS + "SET stock_items.quantity = stock_items.quantity - sold.qty";
+      db.query(q3, [orderId], (err3) => {
+        if (err3) {
+          db.query("DELETE FROM orders WHERE id = ?", [orderId], () => {});
+          if (isStockTooLow(err3)) {
+            return res.status(409).json({ error: "Sorry, we don't have enough of a drink in this order." });
+          }
+          return databaseError(res, err3);
+        }
+        for (const step of steps) saveStep(orderId, req.user.id, step);
+        return done(orderId);
+      });
+    });
+  });
+}
 
 // Customer: only my orders
 app.get("/my-orders", checkLogin, (req, res) => {
@@ -463,7 +516,7 @@ app.post("/orders", checkLogin, (req, res) => {
   const notes = text(req.body.notes);
   const items = req.body.items;
 
-  if (!name || !/^[0-9+\s]{8,}$/.test(phone)) {
+  if (!name || !isPhone(phone)) {
     return res.status(400).json({ error: "Please enter your name and a valid phone number." });
   }
   if (method !== "delivery" && method !== "pickup") {
@@ -472,16 +525,13 @@ app.post("/orders", checkLogin, (req, res) => {
   if (method === "delivery" && address.length < 5) {
     return res.status(400).json({ error: "Please enter your delivery address." });
   }
-  if (payment !== "cash" && payment !== "card") {
+  if (!PAYMENTS.includes(payment)) {
     return res.status(400).json({ error: "Please choose a payment method." });
   }
   if (!Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ error: "Your cart is empty." });
   }
-  const wrongItem = items.find(
-    (item) => !item || !Number.isInteger(item.id) || !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 100
-  );
-  if (wrongItem !== undefined) {
+  if (!items.every(isQuantity)) {
     return res.status(400).json({ error: "Each dish needs a quantity between 1 and 100." });
   }
 
@@ -501,48 +551,158 @@ app.post("/orders", checkLogin, (req, res) => {
       }
       subtotal += Number(dish.price) * item.qty;
       longestPrep = Math.max(longestPrep, dish.prep_time);
-      lines.push([dish.id, dish.name, dish.price, item.qty]);
+      lines.push([dish.id, dish.name, dish.price, item.qty, ""]);
     }
     const deliveryFee = method === "delivery" ? DELIVERY_FEE : 0;
     const total = subtotal + deliveryFee;
     const estimate = longestPrep + (method === "delivery" ? 20 : 5);
 
-    // 2. Save the order
-    const q2 =
-      "INSERT INTO orders (user_id, name, phone, method, address, payment, notes, " +
-      "delivery_fee, total, estimate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-    const values = [
-      req.user.id, name, phone, method, address, payment, notes, deliveryFee, total, estimate,
-    ];
-    db.query(q2, values, (err2, result) => {
-      if (err2) return databaseError(res, err2);
-      const orderId = result.insertId;
+    // 2. Save it
+    const order = {
+      user_id: req.user.id, name, phone, method, address, payment, notes,
+      delivery_fee: deliveryFee, total, estimate,
+    };
+    insertOrder(req, res, order, lines, ["received"], (orderId) => {
+      return res.status(201).json({ id: orderId, total, estimate, method });
+    });
+  });
+});
 
-      // 3. Save its items
-      const q3 = "INSERT INTO order_items (order_id, menu_item_id, name, price, qty) VALUES ?";
-      const rows = lines.map((line) => [orderId, ...line]);
-      db.query(q3, [rows], (err3) => {
-        if (err3) {
-          // Don't keep an order without items
-          db.query("DELETE FROM orders WHERE id = ?", [orderId], () => {});
-          return databaseError(res, err3);
-        }
+// Cashier and admin: an order taken at the counter or on the phone.
+// Unlike the website, each line can be changed: { id, qty, without, extras, note }.
+app.post("/counter-orders", checkLogin, checkStaff, (req, res) => {
+  const method = text(req.body.method);
+  const name = text(req.body.name) || (method === "counter" ? "Walk-in" : "");
+  const phone = text(req.body.phone);
+  const address = method === "delivery" ? text(req.body.address) : "";
+  const payment = text(req.body.payment);
+  const paid = req.body.paid === true;
+  const paymentRef = payment === "whish" ? text(req.body.paymentRef) : "";
+  const wantedAt = text(req.body.wantedAt);
+  const notes = text(req.body.notes);
+  const percent = Number(req.body.discount || 0);
+  const items = req.body.items;
 
-        // 4. Take its drinks from the stock. If one is missing, MySQL changes nothing.
-        const q4 = SOLD_DRINKS + "SET stock_items.quantity = stock_items.quantity - sold.qty";
-        db.query(q4, [orderId], (err4) => {
-          if (err4) {
-            db.query("DELETE FROM orders WHERE id = ?", [orderId], () => {});
-            if (isStockTooLow(err4)) {
-              return res.status(409).json({ error: "Sorry, we don't have enough of a drink in your cart." });
-            }
-            return databaseError(res, err4);
-          }
-          saveStep(orderId, req.user.id, "received");
-          return res.status(201).json({ id: orderId, total, estimate, method });
-        });
+  if (!["counter", "pickup", "delivery"].includes(method)) {
+    return res.status(400).json({ error: "Please choose walk-in, pick-up or delivery." });
+  }
+  if (method !== "counter" && (!name || !isPhone(phone))) {
+    return res.status(400).json({ error: "A phone order needs a name and a phone number." });
+  }
+  if (phone && !isPhone(phone)) return res.status(400).json({ error: "Please enter a valid phone number." });
+  if (method === "delivery" && address.length < 5) {
+    return res.status(400).json({ error: "Please enter the delivery address." });
+  }
+  if (!PAYMENTS.includes(payment)) return res.status(400).json({ error: "Please choose cash or Whish." });
+  if (wantedAt && !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(wantedAt)) {
+    return res.status(400).json({ error: "Please enter a valid time." });
+  }
+  if (!(percent >= 0 && percent <= 100)) return res.status(400).json({ error: "The discount must be between 0 and 100%." });
+  if (name.length > 100 || phone.length > 30 || address.length > 255 || notes.length > 255 || paymentRef.length > 50) {
+    return res.status(400).json({ error: "One of the texts is too long." });
+  }
+  if (!Array.isArray(items) || items.length === 0) return res.status(400).json({ error: "The order is empty." });
+  const listsAreCorrect = (item) => Array.isArray(item.without || []) && Array.isArray(item.extras || []);
+  if (!items.every((item) => isQuantity(item) && listsAreCorrect(item))) {
+    return res.status(400).json({ error: "Each dish needs a quantity between 1 and 100." });
+  }
+
+  // 1. Read the dishes and the extras. The prices always come from the database.
+  const q =
+    "SELECT menu_items.id, menu_items.name, menu_items.category, price, prep_time, ingredients, " +
+    "stock_items.id AS stockId FROM menu_items " +
+    "LEFT JOIN stock_items ON stock_items.menu_item_id = menu_items.id";
+  db.query(q, (err, dishes) => {
+    if (err) return databaseError(res, err);
+
+    let subtotal = 0;
+    let longestPrep = 0;
+    let needsKitchen = false;
+    const lines = [];
+    for (const item of items) {
+      const dish = dishes.find((d) => d.id === item.id);
+      if (!dish) return res.status(400).json({ error: "A dish of this order is no longer on the menu." });
+
+      const without = item.without || [];
+      const allowed = splitList(dish.ingredients);
+      if (!without.every((word) => allowed.includes(word))) {
+        return res.status(400).json({ error: `${dish.name} has no such ingredient to leave out.` });
+      }
+      const extras = (item.extras || []).map((id) => dishes.find((d) => d.id === id && d.category === "Extras"));
+      if (extras.includes(undefined)) return res.status(400).json({ error: "This extra is not on the menu." });
+
+      const changes = [];
+      if (without.length > 0) changes.push("Without " + without.join(", ").toLowerCase());
+      if (extras.length > 0) changes.push("Add " + extras.map((extra) => extra.name).join(", ").toLowerCase());
+      if (text(item.note)) changes.push(text(item.note));
+      const lineNotes = changes.join(". ");
+      if (lineNotes.length > 255) return res.status(400).json({ error: `Too many changes on ${dish.name}.` });
+
+      const price = cents(extras.reduce((sum, extra) => sum + Number(extra.price), Number(dish.price)));
+      subtotal += price * item.qty;
+      longestPrep = Math.max(longestPrep, dish.prep_time);
+      if (dish.stockId === null) needsKitchen = true; // bottles and cans are ready to go
+      lines.push([dish.id, dish.name, price, item.qty, lineNotes]);
+    }
+    subtotal = cents(subtotal);
+    const discount = cents((subtotal * percent) / 100);
+    const deliveryFee = method === "delivery" ? DELIVERY_FEE : 0;
+    const total = cents(subtotal - discount + deliveryFee);
+    const estimate = longestPrep + (method === "delivery" ? 20 : 5);
+
+    let cashReceived = null;
+    if (paid && payment === "cash") {
+      cashReceived = cents(Number(req.body.received));
+      if (!(cashReceived >= total && cashReceived < 1000000)) {
+        return res.status(400).json({ error: "The cash received is less than the total." });
+      }
+    }
+
+    // 2. Save it. The cashier accepted it by typing it, so it goes straight to
+    // the kitchen, or to "ready" when it is only bottles and cans.
+    const status = needsKitchen ? "preparing" : "ready";
+    const order = {
+      taken_by: req.user.id, name, phone, method, address, payment, paid: paid ? 1 : 0,
+      cash_received: cashReceived, payment_ref: paymentRef, wanted_at: wantedAt, notes,
+      delivery_fee: deliveryFee, discount, total, estimate, status,
+    };
+    insertOrder(req, res, order, lines, ["received", status], (orderId) => {
+      // Send the complete order back: the screen prints it as a receipt
+      db.query(SELECT_ORDERS + "WHERE orders.id = ?", [orderId], (err2, rows) => {
+        if (err2) return databaseError(res, err2);
+        res.status(201);
+        return sendOrders(res, rows);
       });
     });
+  });
+});
+
+// Cashier and admin: who is calling? Finds the last order with this phone number.
+app.get("/customers", checkLogin, checkStaff, (req, res) => {
+  const digits = text(req.query.phone).replace(/[^0-9]/g, "");
+  if (digits.length < 7) return res.json(null);
+
+  // The last 7 digits are compared, so 70 123 456 also finds +961 70 123 456
+  const q =
+    "SELECT name, phone, address FROM orders WHERE REPLACE(phone, ' ', '') LIKE ? " +
+    "ORDER BY address <> '' DESC, id DESC LIMIT 1";
+  db.query(q, ["%" + digits.slice(-7)], (err, rows) => {
+    if (err) return databaseError(res, err);
+    return res.json(rows[0] || null);
+  });
+});
+
+// Cashier and admin: the customer paid before the order was handed over
+app.put("/orders/:id/pay", checkLogin, checkStaff, (req, res) => {
+  const payment = text(req.body.payment);
+  if (!PAYMENTS.includes(payment)) return res.status(400).json({ error: "Please choose cash or Whish." });
+
+  const q =
+    "UPDATE orders SET paid = 1, payment = ? WHERE id = ? AND paid = 0 AND status <> 'cancelled'";
+  db.query(q, [payment, req.params.id], (err, result) => {
+    if (err) return databaseError(res, err);
+    if (result.affectedRows === 0) return res.status(400).json({ error: "This order is already paid or cancelled." });
+    return res.json({ message: "Order paid" });
   });
 });
 
@@ -581,8 +741,14 @@ app.put("/orders/:id/next", checkLogin, checkCashier, (req, res) => {
       return res.status(409).json({ error: "This order was already updated." });
     }
 
-    const q = "UPDATE orders SET status = ? WHERE id = ? AND status = ?";
-    db.query(q, [next, id, current], (err2, result) => {
+    // Nobody leaves without paying: the last step also marks the order as paid
+    const last = next === "delivered";
+    const payment = PAYMENTS.includes(req.body.payment) ? req.body.payment : null;
+    const q =
+      "UPDATE orders SET status = ?" +
+      (last ? ", payment = IF(paid = 1, payment, COALESCE(?, payment)), paid = 1" : "") +
+      " WHERE id = ? AND status = ?";
+    db.query(q, last ? [next, payment, id, current] : [next, id, current], (err2, result) => {
       if (err2) return databaseError(res, err2);
       if (result.affectedRows === 0) {
         return res.status(409).json({ error: "This order was already updated." });
