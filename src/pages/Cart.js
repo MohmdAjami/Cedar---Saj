@@ -148,7 +148,7 @@ function Cart() {
                   <button onClick={() => changeQty(item.id, 1)} aria-label="Increase quantity"><AddIcon fontSize="small" /></button>
                 </div>
                 <strong className="cart-item-total">{formatPrice(item.price * item.qty)}</strong>
-                <button className="remove-btn" onClick={() => removeFromCart(item.id)} aria-label="Remove item">
+                <button className="remove-btn" onClick={() => removeFromCart(item.id)} data-tip="Remove" aria-label="Remove item">
                   <DeleteOutlineIcon />
                 </button>
               </div>

@@ -69,7 +69,6 @@ function Login() {
           <h1>Ahla w sahla, {user.name.split(" ")[0]}!</h1>
           <p>You are logged in as {user.email}.</p>
           <div className="account-buttons">
-            {user.role === "admin" && <Link to="/admin" className="btn btn-primary">Admin Dashboard</Link>}
             {cartCount > 0 && <Link to="/cart" className="btn btn-primary">Continue to Cart</Link>}
             <Link to="/menu" className="btn btn-outline">Browse the Menu</Link>
             <Link to="/account" className="btn btn-outline">My Account</Link>

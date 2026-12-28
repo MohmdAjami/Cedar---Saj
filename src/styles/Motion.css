@@ -1,0 +1,135 @@
+/* Small tips: any button with data-tip="..." shows its text on hover or keyboard focus */
+[data-tip] {
+  position: relative;
+}
+
+.fav-btn[data-tip] {
+  position: absolute;
+}
+
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 200;
+  width: max-content;
+  max-width: 220px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #22302a;
+  color: #fff;
+  font: 500 0.78rem/1.4 var(--font-body);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 6px);
+  transition: opacity 0.18s, transform 0.18s, visibility 0.18s;
+}
+
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* At the top of the page there is only space below the button */
+.navbar [data-tip]::after {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+
+.fav-btn[data-tip]::after {
+  bottom: auto;
+  top: calc(100% + 8px);
+  left: auto;
+  right: 0;
+  transform: translate(0, 6px);
+}
+
+.fav-btn[data-tip]:hover::after,
+.fav-btn[data-tip]:focus-visible::after {
+  transform: none;
+}
+
+/* In a table the tip stays inside the right edge */
+.table-box [data-tip]::after {
+  left: auto;
+  right: 0;
+  transform: translate(0, 6px);
+}
+
+.table-box [data-tip]:hover::after,
+.table-box [data-tip]:focus-visible::after {
+  transform: none;
+}
+
+/* Phones have no hover, so a tip would stay open after a tap */
+@media (hover: none), (max-width: 860px) {
+  [data-tip]::after {
+    display: none;
+  }
+}
+
+/* Motions */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+}
+
+@keyframes pop {
+  50% { transform: scale(1.35); }
+}
+
+.page-header h1,
+.page-header p,
+.hero-text > *,
+.staff-main > *,
+.account-box,
+.order-success {
+  animation: rise 0.5s ease-out backwards;
+}
+
+.page-header p,
+.hero-text > :nth-child(2) { animation-delay: 0.08s; }
+.hero-text > :nth-child(3) { animation-delay: 0.16s; }
+.hero-text > :nth-child(4) { animation-delay: 0.24s; }
+.hero-text > :nth-child(5) { animation-delay: 0.32s; }
+
+.menu-card,
+.step,
+.review,
+.order-card,
+.stat {
+  animation: rise 0.45s ease-out backwards;
+}
+
+.menu-card:nth-child(4n + 2),
+.stat:nth-child(2),
+.step:nth-child(2),
+.review:nth-child(2) { animation-delay: 0.07s; }
+.menu-card:nth-child(4n + 3),
+.stat:nth-child(3),
+.step:nth-child(3),
+.review:nth-child(3) { animation-delay: 0.14s; }
+.menu-card:nth-child(4n + 4),
+.stat:nth-child(4) { animation-delay: 0.21s; }
+
+.cart-count,
+.add-btn.added,
+.fav-btn.active svg { animation: pop 0.3s ease-out; }
+
+.btn:active:not(:disabled),
+.small-btn:active,
+.icon-btn:active { transform: scale(0.95); }
+
+/* People who turned off animations on their device don't get them */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

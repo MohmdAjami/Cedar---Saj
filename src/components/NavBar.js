@@ -49,11 +49,10 @@ function NavBar() {
               {link.label}
             </NavLink>
           ))}
-          {user?.role === "admin" && <NavLink to="/admin" onClick={closeMenu}>Admin</NavLink>}
         </nav>
 
         <div className="nav-actions">
-          <button className="icon-btn" onClick={toggleTheme} aria-label="Switch light or dark theme">
+          <button className="icon-btn" onClick={toggleTheme} data-tip={theme === "light" ? "Dark theme" : "Light theme"} aria-label="Switch light or dark theme">
             {theme === "light" ? <DarkModeOutlinedIcon /> : <LightModeOutlinedIcon />}
           </button>
 
@@ -62,14 +61,14 @@ function NavBar() {
             className="icon-btn"
             onClick={closeMenu}
             aria-label={user ? "My account" : "Log in"}
-            title={user ? user.name : "Log in"}
+            data-tip={user ? "My account" : "Log in"}
           >
             <PersonOutlinedIcon />
           </Link>
 
-          <Link to="/cart" className="icon-btn cart-btn" onClick={closeMenu} aria-label="Open cart">
+          <Link to="/cart" className="icon-btn cart-btn" data-tip="My cart" onClick={closeMenu} aria-label="Open cart">
             <ShoppingBagOutlinedIcon />
-            {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
+            {cartCount > 0 && <span className="cart-count" key={cartCount}>{cartCount}</span>}
           </Link>
 
           <button className="icon-btn menu-toggle" onClick={toggleNavbar} aria-label="Open menu">

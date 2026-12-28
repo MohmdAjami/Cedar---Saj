@@ -30,6 +30,7 @@ function MenuCard({ item }) {
         <button
           className={isFavourite ? "fav-btn active" : "fav-btn"}
           onClick={() => toggleFavourite(item.id)}
+          data-tip={isFavourite ? "Remove favourite" : "Save as favourite"}
           aria-label={isFavourite ? "Remove from favourites" : "Add to favourites"}
         >
           {isFavourite ? <FavoriteIcon /> : <FavoriteBorderIcon />}
