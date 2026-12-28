@@ -8,7 +8,7 @@ const EMPTY = {
   name: "", arabic: "", category: "Mezze", price: "", prepTime: "", description: "",
   vegetarian: false, spicy: false, popular: false,
 };
-const CATEGORIES = ["Mezze", "Bakery", "Salads", "Grills", "Desserts", "Drinks"];
+const CATEGORIES = ["Mezze", "Bakery", "Salads", "Grills", "Mains", "Desserts", "Drinks"];
 const MAX_IMAGE = 2 * 1024 * 1024; // 2 MB, the same limit as the server
 
 function AdminMenu() {
@@ -182,8 +182,8 @@ function AdminMenu() {
                       </>
                     ) : (
                       <>
-                        <button className="small-btn" onClick={() => handleEdit(dish)}>Edit</button>
-                        <button className="small-btn delete" onClick={() => setDeleteId(dish.id)}>Delete</button>
+                        <button className="small-btn" data-tip="Change this dish" onClick={() => handleEdit(dish)}>Edit</button>
+                        <button className="small-btn delete" data-tip="Remove from the menu" onClick={() => setDeleteId(dish.id)}>Delete</button>
                       </>
                     )}
                   </div>

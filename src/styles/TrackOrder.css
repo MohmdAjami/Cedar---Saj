@@ -185,6 +185,16 @@ body[data-theme="dark"] .status {
   padding-top: 8px;
 }
 
+.steps-track.five {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.steps-track small {
+  display: block;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
 .cancel-btn {
   margin-top: 20px;
 }

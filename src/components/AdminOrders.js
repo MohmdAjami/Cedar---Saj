@@ -2,13 +2,15 @@ import { useContext, useEffect, useState } from "react";
 import axios from "axios";
 import { AuthContext } from "../context/AuthContext";
 import { API, errorMessage, withToken } from "../utils/api";
-import { STATUSES, isFinished, orderNumber, statusLabel } from "../utils/orders";
+import { isFinished, orderNumber, statusLabel } from "../utils/orders";
 import { formatPrice } from "../utils/storage";
 
 function AdminOrders() {
   const { user } = useContext(AuthContext);
   const [orders, setOrders] = useState([]);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [cancelId, setCancelId] = useState(null);
 
   const fetchOrders = async () => {
     try {
@@ -27,27 +29,31 @@ function AdminOrders() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleStatus = async (id, status) => {
+  const handleCancel = async (id) => {
     setError("");
     try {
-      await axios.put(`${API}/orders/${id}/status`, { status }, withToken(user));
-      await fetchOrders();
+      await axios.put(`${API}/orders/${id}/cancel`, {}, withToken(user));
     } catch (err) {
-      setError(errorMessage(err, "Failed to update the order."));
+      setError(errorMessage(err, "Failed to cancel the order."));
     }
+    setCancelId(null);
+    await fetchOrders();
   };
 
-  const active = orders.filter((order) => !isFinished(order));
-  const sales = orders
-    .filter((order) => order.status !== "cancelled")
-    .reduce((sum, order) => sum + order.total, 0);
+  const canCancel = (order) => ["received", "preparing", "ready"].includes(order.status);
+  const shown = orders.filter((order) => {
+    if (filter === "active") return !isFinished(order);
+    if (filter === "finished") return isFinished(order);
+    return true;
+  });
 
   return (
     <>
-      <div className="stats">
-        <div className="stat"><strong>{active.length}</strong><span>Orders to finish</span></div>
-        <div className="stat"><strong>{orders.length}</strong><span>All orders</span></div>
-        <div className="stat"><strong>{formatPrice(sales)}</strong><span>Sales</span></div>
+      <p className="muted hint">The cashiers move the orders. Here you follow every step and who did it.</p>
+      <div className="admin-tabs">
+        {["all", "active", "finished"].map((name) => (
+          <button key={name} className={filter === name ? "active" : ""} onClick={() => setFilter(name)}>{name}</button>
+        ))}
       </div>
       {error && <p className="form-error">{error}</p>}
 
@@ -57,7 +63,7 @@ function AdminOrders() {
             <tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr>
           </thead>
           <tbody>
-            {orders.map((order) => (
+            {shown.map((order) => (
               <tr key={order.id}>
                 <td>
                   <strong>{orderNumber(order.id)}</strong>
@@ -79,22 +85,29 @@ function AdminOrders() {
                   <span className="muted">{order.payment === "cash" ? "Cash" : "Card"}</span>
                 </td>
                 <td>
-                  <select
-                    className={`status-select ${order.status}`}
-                    aria-label={`Status of ${orderNumber(order.id)}`}
-                    value={order.status}
-                    onChange={(e) => handleStatus(order.id, e.target.value)}
-                  >
-                    {STATUSES.map((status) => (
-                      <option key={status} value={status}>{statusLabel(status, order.method)}</option>
-                    ))}
-                  </select>
+                  <span className={`pill ${order.status}`}>{statusLabel(order.status, order.method)}</span>
+                  {order.steps.map((step) => (
+                    <span className="muted" key={step.status}>
+                      {new Date(step.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}{" "}
+                      {statusLabel(step.status, order.method)} · {step.doneBy || "Deleted user"}
+                    </span>
+                  ))}
+                  {canCancel(order) && (
+                    cancelId === order.id ? (
+                      <div className="row-buttons">
+                        <button className="small-btn delete" onClick={() => handleCancel(order.id)}>Yes, cancel</button>
+                        <button className="small-btn" onClick={() => setCancelId(null)}>Keep</button>
+                      </div>
+                    ) : (
+                      <button className="cancel-link" data-tip="For problems only" onClick={() => setCancelId(order.id)}>Cancel order</button>
+                    )
+                  )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {orders.length === 0 && <p className="empty-state">No orders yet.</p>}
+        {shown.length === 0 && <p className="empty-state">No orders here.</p>}
       </div>
     </>
   );

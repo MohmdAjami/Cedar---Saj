@@ -35,6 +35,7 @@ function AdminUsers() {
   return (
     <>
       {error && <p className="form-error">{error}</p>}
+      <p className="muted hint">Cashiers move the orders. Admins manage everything else.</p>
       <div className="table-box">
         <table>
           <thead>
@@ -56,6 +57,7 @@ function AdminUsers() {
                     onChange={(e) => handleRole(u.id, e.target.value)}
                   >
                     <option value="customer">Customer</option>
+                    <option value="cashier">Cashier</option>
                     <option value="admin">Admin</option>
                   </select>
                 </td>

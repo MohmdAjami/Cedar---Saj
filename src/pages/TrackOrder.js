@@ -4,19 +4,24 @@ import axios from "axios";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import SoupKitchenIcon from "@mui/icons-material/SoupKitchen";
 import DeliveryDiningIcon from "@mui/icons-material/DeliveryDining";
-import StorefrontIcon from "@mui/icons-material/Storefront";
+import TakeoutDiningIcon from "@mui/icons-material/TakeoutDining";
 import HomeIcon from "@mui/icons-material/Home";
 import SearchIcon from "@mui/icons-material/Search";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import LoginNeeded from "../components/LoginNeeded";
 import { AuthContext } from "../context/AuthContext";
 import { API, errorMessage, withToken } from "../utils/api";
-import { isFinished, orderNumber, statusLabel } from "../utils/orders";
+import { isFinished, orderNumber, statusLabel, stepsOf } from "../utils/orders";
 import { formatPrice } from "../utils/storage";
 import "../styles/TrackOrder.css";
 
-// How full the progress bar is for each status
-const PERCENT = { received: 10, preparing: 40, on_the_way: 75, delivered: 100, cancelled: 0 };
+const ICONS = {
+  received: <ReceiptLongIcon />,
+  preparing: <SoupKitchenIcon />,
+  ready: <TakeoutDiningIcon />,
+  on_the_way: <DeliveryDiningIcon />,
+  delivered: <HomeIcon />,
+};
 
 function TrackOrder() {
   const { user } = useContext(AuthContext);
@@ -36,7 +41,7 @@ function TrackOrder() {
     setLoading(false);
   };
 
-  // Read the orders again every 5 seconds, to see the status set by the admin
+  // Read the orders again every 5 seconds, to see the steps done by the cashier
   useEffect(() => {
     if (!user) return;
     fetchOrders();
@@ -92,13 +97,15 @@ function TrackOrder() {
   }
 
   const isDelivery = order.method === "delivery";
-  const steps = [
-    { status: "received", icon: <ReceiptLongIcon /> },
-    { status: "preparing", icon: <SoupKitchenIcon /> },
-    { status: "on_the_way", icon: isDelivery ? <DeliveryDiningIcon /> : <StorefrontIcon /> },
-    { status: "delivered", icon: isDelivery ? <HomeIcon /> : <Inventory2OutlinedIcon /> },
-  ];
-  const currentStep = steps.findIndex((step) => step.status === order.status); // -1 if cancelled
+  const steps = stepsOf(order.method);
+  const currentStep = steps.indexOf(order.status); // -1 if cancelled
+  const percent = currentStep === -1 ? 0 : Math.max(8, (currentStep / (steps.length - 1)) * 100);
+
+  // The time when a step started, or "" if the order is not there yet
+  const timeOf = (status) => {
+    const step = order.steps.find((s) => s.status === status);
+    return step ? new Date(step.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  };
 
   return (
     <div className="track-page">
@@ -132,7 +139,7 @@ function TrackOrder() {
             </div>
 
             <div className="progress-bar">
-              <div style={{ width: PERCENT[order.status] + "%" }}></div>
+              <div style={{ width: percent + "%" }}></div>
             </div>
             <p className="eta">
               {order.status === "delivered" && "Sahtein! Enjoy your meal."}
@@ -140,14 +147,14 @@ function TrackOrder() {
               {!isFinished(order) && `Estimated time: ${order.estimate} minutes after ordering`}
             </p>
 
-            <ol className="steps-track">
+            <ol className={isDelivery ? "steps-track five" : "steps-track"}>
               {steps.map((step, index) => (
                 <li
-                  key={step.status}
+                  key={step}
                   className={index < currentStep ? "done" : index === currentStep ? "current" : ""}
                 >
-                  <span className="step-dot">{step.icon}</span>
-                  <span>{statusLabel(step.status, order.method)}</span>
+                  <span className="step-dot">{ICONS[step]}</span>
+                  <span>{statusLabel(step, order.method)}<small>{timeOf(step)}</small></span>
                 </li>
               ))}
             </ol>
@@ -178,7 +185,7 @@ function TrackOrder() {
               </div>
             </div>
             {order.status === "received" && (
-              <button className="btn btn-outline cancel-btn" onClick={() => handleCancel(order.id)}>
+              <button className="btn btn-outline cancel-btn" data-tip="Possible until the kitchen starts" onClick={() => handleCancel(order.id)}>
                 Cancel Order
               </button>
             )}
