@@ -1,10 +1,12 @@
 import { useState } from "react";
+import axios from "axios";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import SendIcon from "@mui/icons-material/Send";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import { API, errorMessage } from "../utils/api";
 import "../styles/Contact.css";
 
 const emptyForm = { fname: "", email: "", phone: "", subject: "General question", message: "" };
@@ -13,6 +15,7 @@ function Contact() {
   const [state, setState] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
 
   const handleChange = (e) => {
     const name = e.target.name;
@@ -28,14 +31,19 @@ function Contact() {
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = validate();
     setErrors(newErrors);
+    setError("");
 
     if (Object.keys(newErrors).length === 0) {
-      console.log("Contact form data:", JSON.stringify(state));
-      setSent(true);
+      try {
+        await axios.post(`${API}/messages`, state);
+        setSent(true);
+      } catch (err) {
+        setError(errorMessage(err, "Your message was not sent. Please try again."));
+      }
     }
   };
 
@@ -112,6 +120,7 @@ function Contact() {
                   {errors.message && <span className="error">{errors.message}</span>}
                 </div>
 
+                {error && <p className="error">{error}</p>}
                 <button type="submit" className="btn btn-primary">
                   Send Message <SendIcon fontSize="small" />
                 </button>
