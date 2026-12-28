@@ -47,7 +47,9 @@ function Cart() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const imageOf = (id) => dishes.find((dish) => dish.id === id)?.image;
+  const dishOf = (id) => dishes.find((dish) => dish.id === id);
+  // Only drinks have a stock, a dish has null
+  const noMore = (item) => (dishOf(item.id)?.stock ?? Infinity) <= item.qty;
 
   const handleChange = (e) => {
     setCustomer({ ...customer, [e.target.name]: e.target.value });
@@ -137,7 +139,7 @@ function Cart() {
 
             {cart.map((item) => (
               <div className="cart-item" key={item.id}>
-                <img src={imageUrl(imageOf(item.id))} alt={item.name} />
+                <img src={imageUrl(dishOf(item.id)?.image)} alt={item.name} />
                 <div className="cart-item-info">
                   <h3>{item.name}</h3>
                   <span>{formatPrice(item.price)} each</span>
@@ -145,7 +147,7 @@ function Cart() {
                 <div className="qty">
                   <button onClick={() => changeQty(item.id, -1)} aria-label="Decrease quantity"><RemoveIcon fontSize="small" /></button>
                   <span>{item.qty}</span>
-                  <button onClick={() => changeQty(item.id, 1)} aria-label="Increase quantity"><AddIcon fontSize="small" /></button>
+                  <button onClick={() => changeQty(item.id, 1)} disabled={noMore(item)} aria-label="Increase quantity"><AddIcon fontSize="small" /></button>
                 </div>
                 <strong className="cart-item-total">{formatPrice(item.price * item.qty)}</strong>
                 <button className="remove-btn" onClick={() => removeFromCart(item.id)} data-tip="Remove" aria-label="Remove item">

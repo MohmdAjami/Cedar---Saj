@@ -1,11 +1,13 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import SearchIcon from "@mui/icons-material/Search";
 import SearchOffIcon from "@mui/icons-material/SearchOff";
 import TuneIcon from "@mui/icons-material/Tune";
+import CartBar from "../components/CartBar";
 import MenuCard from "../components/MenuCard";
 import { CartContext } from "../context/CartContext";
 import { API } from "../utils/api";
+import { sortCategories } from "../utils/menu";
 import "../styles/MenuCard.css";
 import "../styles/Menu.css";
 
@@ -22,6 +24,8 @@ function Menu() {
   const [vegOnly, setVegOnly] = useState(false);
   const [favOnly, setFavOnly] = useState(false);
 
+  const listRef = useRef(null); // the top of the list of dishes
+
   useEffect(() => {
     const fetchMenu = async () => {
       try {
@@ -35,7 +39,7 @@ function Menu() {
     fetchMenu();
   }, []);
 
-  const categories = ["All", ...new Set(dishes.map((dish) => dish.category))];
+  const categories = ["All", ...sortCategories(new Set(dishes.map((dish) => dish.category)))];
 
   const filtered = dishes.filter((dish) => {
     const text = (dish.name + " " + dish.description).toLowerCase();
@@ -53,6 +57,13 @@ function Menu() {
     if (sortBy === "name") return a.name.localeCompare(b.name);
     return b.popular - a.popular;
   });
+
+  // Go back to the start of the list when the customer is already below it
+  const chooseCategory = (cat) => {
+    setCategory(cat);
+    const list = listRef.current;
+    if (list && list.getBoundingClientRect().top < 0) list.scrollIntoView();
+  };
 
   const resetFilters = () => {
     setSearch("");
@@ -108,7 +119,7 @@ function Menu() {
             <button
               key={cat}
               className={category === cat ? "chip active" : "chip"}
-              onClick={() => setCategory(cat)}
+              onClick={() => chooseCategory(cat)}
             >
               {cat}
             </button>
@@ -120,16 +131,24 @@ function Menu() {
 
         {!loading && !error && (
           <>
-            <p className="results-count">
+            <p className="results-count" ref={listRef}>
               Showing <strong>{sorted.length}</strong> of {dishes.length} dishes
             </p>
 
             {sorted.length > 0 ? (
-              <div className="menu-grid">
-                {sorted.map((dish) => (
-                  <MenuCard key={dish.id} item={dish} />
-                ))}
-              </div>
+              // One section for each category that has something to show
+              categories.map((cat) => {
+                const list = sorted.filter((dish) => dish.category === cat);
+                if (list.length === 0) return null;
+                return (
+                  <section className="menu-section" key={cat}>
+                    <h2>{cat} <span>{list.length}</span></h2>
+                    <div className="menu-grid">
+                      {list.map((dish) => <MenuCard key={dish.id} item={dish} />)}
+                    </div>
+                  </section>
+                );
+              })
             ) : (
               <div className="empty-state">
                 <SearchOffIcon />
@@ -143,6 +162,7 @@ function Menu() {
           </>
         )}
       </div>
+      <CartBar />
     </div>
   );
 }

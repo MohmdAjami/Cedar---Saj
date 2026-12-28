@@ -165,3 +165,9 @@
 .add-btn.added {
   background: var(--green);
 }
+
+.add-btn:disabled {
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}

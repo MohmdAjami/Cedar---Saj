@@ -12,7 +12,7 @@ export function errorMessage(err, fallback) {
   return err.response?.data?.error || fallback;
 }
 
-// Uploaded images arrive as base64, the drawings are in the public folder
+// Uploaded images arrive as base64, the photos of the project are in the public folder
 export function imageUrl(image) {
   if (!image) return `${process.env.PUBLIC_URL}/favicon.svg`;
   if (image.startsWith("data:")) return image;

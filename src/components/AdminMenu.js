@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import axios from "axios";
 import { AuthContext } from "../context/AuthContext";
+import { CATEGORIES } from "../utils/menu";
 import { API, errorMessage, imageUrl, withToken } from "../utils/api";
 import { formatPrice } from "../utils/storage";
 
@@ -8,7 +9,6 @@ const EMPTY = {
   name: "", arabic: "", category: "Mezze", price: "", prepTime: "", description: "",
   vegetarian: false, spicy: false, popular: false,
 };
-const CATEGORIES = ["Mezze", "Bakery", "Salads", "Grills", "Mains", "Desserts", "Drinks"];
 const MAX_IMAGE = 2 * 1024 * 1024; // 2 MB, the same limit as the server
 
 function AdminMenu() {

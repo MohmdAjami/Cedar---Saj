@@ -105,6 +105,38 @@
 .results-count {
   color: var(--text-muted);
   margin: 10px 0 22px;
+  scroll-margin-top: 155px; /* the navbar and the categories */
+}
+
+.menu-section { margin-bottom: 46px; }
+
+.menu-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  font-size: 1.7rem;
+}
+
+.menu-section h2 span {
+  color: var(--text-muted);
+  font: 500 0.95rem var(--font-body);
+}
+
+.menu-section h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* The categories stay visible while the customer scrolls */
+.menu-page .category-chips {
+  position: sticky;
+  top: 72px;
+  z-index: 30;
+  background: var(--bg);
+  padding: 14px 0;
 }
 
 @media (max-width: 700px) {

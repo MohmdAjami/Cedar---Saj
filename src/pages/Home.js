@@ -7,6 +7,7 @@ import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import DeliveryDiningIcon from "@mui/icons-material/DeliveryDining";
 import StarIcon from "@mui/icons-material/Star";
 import FormatQuoteIcon from "@mui/icons-material/FormatQuote";
+import CartBar from "../components/CartBar";
 import MenuCard from "../components/MenuCard";
 import SectionTitle from "../components/SectionTitle";
 import { API } from "../utils/api";
@@ -154,6 +155,7 @@ function Home() {
           </Link>
         </div>
       </section>
+      <CartBar />
     </div>
   );
 }

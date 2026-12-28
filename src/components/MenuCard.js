@@ -13,8 +13,11 @@ import { formatPrice } from "../utils/storage";
 import "../styles/MenuCard.css";
 
 function MenuCard({ item }) {
-  const { addToCart, favourites, toggleFavourite } = useContext(CartContext);
+  const { cart, addToCart, favourites, toggleFavourite } = useContext(CartContext);
   const [added, setAdded] = useState(false);
+  const inCart = cart.find((c) => c.id === item.id)?.qty || 0;
+  // Only drinks have a stock, a dish has null
+  const soldOut = item.stock !== null && inCart >= item.stock;
   const isFavourite = favourites.includes(item.id);
 
   const handleAdd = () => {
@@ -63,9 +66,9 @@ function MenuCard({ item }) {
 
         <div className="menu-card-footer">
           <span className="price">{formatPrice(item.price)}</span>
-          <button className={added ? "add-btn added" : "add-btn"} onClick={handleAdd}>
+          <button className={added ? "add-btn added" : "add-btn"} onClick={handleAdd} disabled={soldOut}>
             {added ? <CheckIcon fontSize="small" /> : <AddShoppingCartIcon fontSize="small" />}
-            {added ? "Added" : "Add"}
+            {added && "Added"}{!added && (soldOut ? "Sold out" : "Add")}
           </button>
         </div>
       </div>

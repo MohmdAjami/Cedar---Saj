@@ -1,0 +1,63 @@
+/* Sticky: it floats over the menu, then stops before the footer */
+.cart-bar-place {
+  position: sticky;
+  bottom: 18px;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: 0 14px 18px;
+  pointer-events: none;
+}
+
+.cart-bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 8px 8px 20px;
+  border-radius: 999px;
+  background: #17352a;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+  pointer-events: auto;
+  animation: rise 0.35s ease-out;
+}
+
+.cart-bar-icon {
+  position: relative;
+  display: flex;
+}
+
+.cart-bar-icon b {
+  position: absolute;
+  top: -8px;
+  left: 14px;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #d9a441;
+  color: #22302a;
+  font-size: 0.75rem;
+  line-height: 20px;
+  text-align: center;
+  animation: pop 0.3s ease-out;
+}
+
+.cart-bar-total {
+  min-width: 70px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.cart-bar-go {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  background: #c8553d;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.cart-bar:hover .cart-bar-go { background: #a8432e; }
