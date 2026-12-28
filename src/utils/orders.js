@@ -23,3 +23,17 @@ export function orderNumber(id) {
 export function isFinished(order) {
   return order.status === "delivered" || order.status === "cancelled";
 }
+
+export function countItems(order) {
+  return order.items.reduce((sum, item) => sum + item.qty, 0);
+}
+
+// "2× Fattoush, 1× Pepsi": the order in one line
+export function itemsLine(order) {
+  return order.items.map((item) => `${item.qty}× ${item.name}`).join(", ");
+}
+
+// The team can cancel an order until it leaves the restaurant
+export function canCancel(order) {
+  return ["received", "preparing", "ready"].includes(order.status);
+}

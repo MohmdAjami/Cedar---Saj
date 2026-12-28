@@ -1,9 +1,11 @@
 import { useContext, useEffect, useState } from "react";
 import axios from "axios";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CancelOrder from "./CancelOrder";
+import OrderDetails from "./OrderDetails";
 import { AuthContext } from "../context/AuthContext";
 import { API, errorMessage, withToken } from "../utils/api";
-import { orderNumber } from "../utils/orders";
+import { canCancel, countItems, isFinished, itemsLine, orderNumber } from "../utils/orders";
 import { formatPrice } from "../utils/storage";
 
 const COLUMNS = [
@@ -31,7 +33,7 @@ function CashierBoard() {
   const [orders, setOrders] = useState([]);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null); // the order being saved
-  const [cancelId, setCancelId] = useState(null); // the order waiting for a confirmation
+  const [openId, setOpenId] = useState(null); // the order shown in the panel
 
   const fetchOrders = async () => {
     try {
@@ -58,10 +60,25 @@ function CashierBoard() {
     } catch (err) {
       setError(errorMessage(err, "Failed to update the order."));
     }
-    setCancelId(null);
     await fetchOrders();
     setBusyId(null);
   };
+
+  const nextButton = (order) => {
+    const action = nextAction(order);
+    return (
+      <button
+        className="btn btn-primary next-btn"
+        data-tip={action.tip}
+        disabled={busyId === order.id}
+        onClick={() => send(order, "next", { status: order.status })}
+      >
+        {action.label} <ArrowForwardIcon fontSize="small" />
+      </button>
+    );
+  };
+
+  const openOrder = orders.find((order) => order.id === openId);
 
   return (
     <>
@@ -73,55 +90,39 @@ function CashierBoard() {
           return (
             <section className={`board-column ${column.status}`} key={column.status}>
               <h2>{column.title} <span>{list.length}</span></h2>
+              <div className="board-list">
               {list.length === 0 && <p className="muted">Nothing here</p>}
               {list.map((order) => {
-                const action = nextAction(order);
                 const waited = minutesSince(order.createdAt);
                 return (
                   <article className="order-card" key={order.id}>
-                    <div className="order-card-top">
-                      <strong>{orderNumber(order.id)}</strong>
-                      <span
-                        className={waited > order.estimate ? "waited late" : "waited"}
-                        data-tip={`Promised in ${order.estimate} min`}
-                      >
-                        {waited} min
+                    <button className="ticket" onClick={() => setOpenId(order.id)} aria-label={`Open ${orderNumber(order.id)}`}>
+                      <span className="order-card-top">
+                        <strong>{orderNumber(order.id)}</strong>
+                        <span className={waited > order.estimate ? "waited late" : "waited"}>{waited} min</span>
                       </span>
-                    </div>
-                    <ul>
-                      {order.items.map((item) => <li key={item.id}><b>{item.qty}×</b> {item.name}</li>)}
-                    </ul>
-                    {order.notes && <p className="order-note">{order.notes}</p>}
-                    <p className="muted">
-                      {order.name} · {order.phone}<br />
-                      {order.method === "delivery" ? order.address : "Pick-up"}<br />
-                      {formatPrice(order.total)} · {order.payment === "cash" ? "Cash" : "Card"}
-                    </p>
-                    <button
-                      className="btn btn-primary next-btn"
-                      data-tip={action.tip}
-                      disabled={busyId === order.id}
-                      onClick={() => send(order, "next", { status: order.status })}
-                    >
-                      {action.label} <ArrowForwardIcon fontSize="small" />
+                      <span className="ticket-info">
+                        {order.method === "delivery" ? "Delivery" : "Pick-up"} · {countItems(order)} items · {formatPrice(order.total)}
+                      </span>
+                      <span className="ticket-items">{itemsLine(order)}</span>
+                      {order.notes && <span className="order-note">{order.notes}</span>}
                     </button>
-                    {order.status !== "on_the_way" && (
-                      cancelId === order.id ? (
-                        <div className="row-buttons">
-                          <button className="small-btn delete" onClick={() => send(order, "cancel", {})}>Yes, cancel</button>
-                          <button className="small-btn" onClick={() => setCancelId(null)}>Keep</button>
-                        </div>
-                      ) : (
-                        <button className="cancel-link" onClick={() => setCancelId(order.id)}>Cancel order</button>
-                      )
-                    )}
+                    {nextButton(order)}
                   </article>
                 );
               })}
+              </div>
             </section>
           );
         })}
       </div>
+
+      {openOrder && (
+        <OrderDetails order={openOrder} onClose={() => setOpenId(null)}>
+          {!isFinished(openOrder) && nextButton(openOrder)}
+          {canCancel(openOrder) && <CancelOrder onCancel={() => send(openOrder, "cancel", {})} />}
+        </OrderDetails>
+      )}
     </>
   );
 }

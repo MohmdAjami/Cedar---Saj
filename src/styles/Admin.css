@@ -303,13 +303,41 @@
   justify-content: space-between;
 }
 
-.order-card ul {
-  list-style: none;
+/* The top of the card is a button that opens the full order */
+.ticket {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
   padding: 0;
-  margin: 10px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: 400 0.9rem/1.5 var(--font-body);
+  text-align: left;
+  cursor: pointer;
 }
 
-.order-card p { margin: 0 0 12px; overflow-wrap: anywhere; }
+.ticket > span { display: block; }
+.ticket > .order-card-top { display: flex; font-size: 1rem; }
+.ticket:hover .order-card-top strong { color: var(--terracotta); }
+.ticket-info { color: var(--text-muted); font-size: 0.84rem; }
+
+/* However big the order is, its items take two lines */
+.ticket > .ticket-items,
+.table-box td .ticket-items {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 340px;
+}
+
+.ticket > .order-note {
+  margin-top: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 
 .order-note {
   background: rgba(217, 164, 65, 0.18);
@@ -333,8 +361,87 @@
   cursor: pointer;
 }
 
-.table-box .cancel-link { margin: 8px 0 0; padding: 0; }
-.row-buttons { margin-top: 8px; }
+/* The full order, on the right of the screen */
+.drawer-back {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.staff-main > .drawer-back { animation: fade 0.2s ease-out; }
+
+.drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(430px, 100%);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  animation: slide 0.25s ease-out;
+}
+
+.drawer header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.drawer header h2 { margin: 0; }
+
+.drawer-close {
+  display: flex;
+  margin-left: auto;
+  padding: 6px;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface-alt);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 22px;
+  overflow-wrap: anywhere;
+}
+
+.drawer-body h3 { margin: 20px 0 6px; font: 600 1rem var(--font-body); }
+.drawer-body h3:first-child { margin-top: 0; }
+
+.drawer-body ul { list-style: none; margin: 0; padding: 0; }
+
+.drawer-body li {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.drawer-body .drawer-steps li { grid-template-columns: 76px 1fr auto; font-size: 0.9rem; }
+.drawer-total { display: flex; justify-content: space-between; font-size: 1.1rem; }
+.drawer footer { padding: 16px 22px; border-top: 1px solid var(--border); }
+.drawer footer .row-buttons { justify-content: center; margin-top: 12px; }
+.drawer footer > :first-child { margin-top: 0; }
+
+@keyframes slide { from { transform: translateX(60px); opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }
+
+/* Each column scrolls alone, so the other steps stay on the screen */
+@media (min-width: 1241px) {
+  .board-list {
+    max-height: calc(100vh - 175px);
+    overflow: hidden auto;
+    margin-right: -8px;
+    padding-right: 8px;
+  }
+}
 
 @media (max-width: 1240px) {
   .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -368,8 +475,12 @@
 }
 
 @media (max-width: 560px) {
-  .board { grid-template-columns: 1fr; }
+  .board { grid-template-columns: minmax(0, 1fr); }
   .sidebar nav button.active span { display: none; }
   .sidebar button { padding: 8px; }
   .sidebar { gap: 4px; }
+}
+
+@media (max-width: 380px) {
+  .sidebar-brand { display: none; }
 }
