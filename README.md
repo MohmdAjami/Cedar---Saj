@@ -18,7 +18,8 @@ Cedar & Saj is a full-stack restaurant ordering website. Customers browse a Leba
 |-----|------------------|
 | **Visitor** | Browse, search, filter and sort the menu, fill the cart, send a contact message, sign up, log in |
 | **Customer** | Everything above + place orders, follow them live, cancel an order before it is prepared, customer dashboard, edit profile |
-| **Admin** | Everything above + admin dashboard: change the status of orders, add / edit / delete dishes with an image, read and delete messages, change user roles |
+| **Cashier** | Own dashboard: a board that moves each order one step at a time, cancel an order before it leaves |
+| **Admin** | Own dashboard: sales overview, follow every order and who moved it, add / edit / delete dishes with an image, read and delete messages, choose the cashiers and admins |
 
 Also included: responsive design, dark / light theme, favourites and cart saved in the browser.
 
@@ -38,13 +39,13 @@ Cedar---Saj/
 ├── backend/
 │   ├── server.js             # the API
 │   ├── config.js             # connection to MySQL
-│   ├── database.sql          # tables, relationships and the 18 dishes
+│   ├── database.sql          # tables, relationships and the 39 dishes
 │   └── images/               # images uploaded by the admin
-├── public/                   # index.html and the food drawings
+├── public/                   # index.html and the food photos
 ├── src/
-│   ├── components/           # NavBar, MenuCard, AdminOrders, AdminMenu, AdminMessages, AdminUsers...
+│   ├── components/           # NavBar, MenuCard, CashierBoard, AdminOrders, AdminMenu, AdminMessages, AdminUsers...
 │   ├── context/              # AuthContext, CartContext, ThemeContext
-│   ├── pages/                # Home, Menu, Cart, TrackOrder, Login, Account, Admin...
+│   ├── pages/                # Home, Menu, Cart, TrackOrder, Login, Account, Staff...
 │   ├── styles/
 │   ├── utils/                # api.js, orders.js, storage.js
 │   └── App.js                # routes
@@ -55,13 +56,21 @@ Cedar---Saj/
 
 ```
 users 1 ──── many orders 1 ──── many order_items many ──── 1 menu_items
+orders 1 ──── many order_steps
 messages (contact form)
 ```
+
+An order moves one step at a time, and the server refuses to skip a step:
+
+- Delivery: received → preparing → ready → on the way → delivered
+- Pick-up: received → preparing → ready → picked up
 
 | Relationship | When the parent is deleted |
 |--------------|----------------------------|
 | `orders.user_id` → `users.id` | `CASCADE`: the orders of the user are deleted |
 | `order_items.order_id` → `orders.id` | `CASCADE`: the items of the order are deleted |
+| `order_steps.order_id` → `orders.id` | `CASCADE`: the steps of the order are deleted |
+| `order_steps.user_id` → `users.id` | `SET NULL`: the step stays without a name |
 | `order_items.menu_item_id` → `menu_items.id` | `SET NULL`: old orders keep the name and price of the dish |
 
 ## API
@@ -77,15 +86,16 @@ messages (contact form)
 | POST | `/orders` | Logged in | Place an order |
 | GET | `/my-orders` | Logged in | My orders |
 | PUT | `/my-orders/:id/cancel` | Logged in | Cancel my order |
-| GET | `/orders` | Admin | All the orders |
-| PUT | `/orders/:id/status` | Admin | Change the status |
+| GET | `/orders` | Cashier, admin | All the orders with their steps |
+| PUT | `/orders/:id/next` | Cashier | Move the order to its next step |
+| PUT | `/orders/:id/cancel` | Cashier, admin | Cancel before the order leaves |
 | POST | `/messages` | Everybody | Send a message |
 | GET | `/messages` | Admin | Read the messages |
 | DELETE | `/messages/:id` | Admin | Delete a message |
 | GET | `/users` | Admin | List the users |
 | PUT | `/users/:id/role` | Admin | Change a role |
 
-**Login and roles.** Passwords are saved as SHA2 hashes. At login the server creates a secret token, saves it in the `users` table and sends it to React, which adds it to the `Authorization` header of each request. In `server.js`, `checkLogin` finds the user of the token and `checkAdmin` checks the role before a protected route runs.
+**Login and roles.** Passwords are saved as SHA2 hashes. At login the server creates a secret token, saves it in the `users` table and sends it to React, which adds it to the `Authorization` header of each request. In `server.js`, `checkLogin` finds the user of the token and `checkCashier`, `checkStaff` and `checkAdmin` check the role before a protected route runs.
 
 ## Setup Instructions
 
@@ -164,9 +174,13 @@ UPDATE users SET role = 'admin' WHERE email = 'your@email.com';
 ![Track order page](docs/screenshots/track-order.jpg)
 
 ### Admin dashboard
+![Overview](docs/screenshots/admin-overview.jpg)
 ![Orders](docs/screenshots/admin-orders.jpg)
 ![Menu management](docs/screenshots/admin-menu.jpg)
 ![Users and roles](docs/screenshots/admin-users.jpg)
+
+### Cashier board
+![Cashier board](docs/screenshots/cashier.jpg)
 
 ### Dark mode and mobile
 ![Dark mode](docs/screenshots/dark-mode.jpg)
@@ -174,7 +188,7 @@ UPDATE users SET role = 'admin' WHERE email = 'your@email.com';
 
 ## Notes
 
-The restaurant, its address, team and reviews are **fictional**. The food illustrations were drawn for this project as SVG files.
+The restaurant, its address, team and reviews are **fictional**. The food photos come from Wikimedia Commons; the authors and licenses are listed on the **Photo Credits** page (`/credits`).
 
 ## Team
 
