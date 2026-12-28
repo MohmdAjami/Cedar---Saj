@@ -8,6 +8,7 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import LocalFireDepartmentIcon from "@mui/icons-material/LocalFireDepartment";
 import EcoIcon from "@mui/icons-material/Spa";
 import { CartContext } from "../context/CartContext";
+import { imageUrl } from "../utils/api";
 import { formatPrice } from "../utils/storage";
 import "../styles/MenuCard.css";
 
@@ -25,7 +26,7 @@ function MenuCard({ item }) {
   return (
     <article className="menu-card">
       <div className="menu-card-image">
-        <img src={`${process.env.PUBLIC_URL}/${item.image}`} alt={item.name} loading="lazy" />
+        <img src={imageUrl(item.image)} alt={item.name} loading="lazy" />
         <button
           className={isFavourite ? "fav-btn active" : "fav-btn"}
           onClick={() => toggleFavourite(item.id)}

@@ -1,9 +1,11 @@
 import { useContext, useEffect, useState } from "react";
+import axios from "axios";
 import SearchIcon from "@mui/icons-material/Search";
 import SearchOffIcon from "@mui/icons-material/SearchOff";
 import TuneIcon from "@mui/icons-material/Tune";
 import MenuCard from "../components/MenuCard";
 import { CartContext } from "../context/CartContext";
+import { API } from "../utils/api";
 import "../styles/MenuCard.css";
 import "../styles/Menu.css";
 
@@ -21,16 +23,16 @@ function Menu() {
   const [favOnly, setFavOnly] = useState(false);
 
   useEffect(() => {
-    fetch(`${process.env.PUBLIC_URL}/data/menu.json`)
-      .then((response) => response.json())
-      .then((data) => {
-        setDishes(data);
-        setLoading(false);
-      })
-      .catch(() => {
+    const fetchMenu = async () => {
+      try {
+        const res = await axios.get(`${API}/menu`);
+        setDishes(res.data);
+      } catch (err) {
         setError("Sorry, we couldn't load the menu. Please refresh the page.");
-        setLoading(false);
-      });
+      }
+      setLoading(false);
+    };
+    fetchMenu();
   }, []);
 
   const categories = ["All", ...new Set(dishes.map((dish) => dish.category))];

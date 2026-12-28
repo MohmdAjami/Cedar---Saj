@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
@@ -8,6 +9,7 @@ import StarIcon from "@mui/icons-material/Star";
 import FormatQuoteIcon from "@mui/icons-material/FormatQuote";
 import MenuCard from "../components/MenuCard";
 import SectionTitle from "../components/SectionTitle";
+import { API } from "../utils/api";
 import "../styles/Home.css";
 
 const steps = [
@@ -26,10 +28,15 @@ function Home() {
   const [dishes, setDishes] = useState([]);
 
   useEffect(() => {
-    fetch(`${process.env.PUBLIC_URL}/data/menu.json`)
-      .then((response) => response.json())
-      .then((data) => setDishes(data))
-      .catch((error) => console.error("Error fetching menu:", error));
+    const fetchMenu = async () => {
+      try {
+        const res = await axios.get(`${API}/menu`);
+        setDishes(res.data);
+      } catch (err) {
+        console.log(err);
+      }
+    };
+    fetchMenu();
   }, []);
 
   const popular = dishes.filter((dish) => dish.popular).slice(0, 4);
