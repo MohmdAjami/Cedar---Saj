@@ -1,0 +1,151 @@
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 26px;
+  overflow-x: auto;
+}
+
+.admin-tabs button {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 10px 22px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-tabs button.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.admin-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.admin-bar h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.dish-form {
+  margin-bottom: 26px;
+}
+
+.form-row.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.checks input {
+  accent-color: var(--terracotta);
+}
+
+/* The table scrolls inside its box on small screens */
+.table-box {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.table-box table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+}
+
+.table-box th {
+  text-align: left;
+  padding: 14px 18px;
+  background: var(--surface-alt);
+  font-size: 0.85rem;
+}
+
+.table-box td {
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+  vertical-align: top;
+  font-size: 0.92rem;
+}
+
+.table-box td .muted,
+.table-box td .line {
+  display: block;
+}
+
+.table-box img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.status-select {
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--gold);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+.status-select.delivered {
+  border-left-color: var(--green);
+}
+
+.status-select.cancelled {
+  border-left-color: var(--terracotta);
+}
+
+.row-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.small-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.small-btn.delete {
+  background: none;
+  border-color: var(--terracotta);
+  color: var(--terracotta);
+}
+
+.message {
+  margin-bottom: 16px;
+}
+
+.message p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .form-row.three {
+    grid-template-columns: 1fr;
+  }
+}
