@@ -2,6 +2,7 @@ import { useContext, useState } from "react";
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
+import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import MailOutlinedIcon from "@mui/icons-material/MailOutlined";
 import GroupOutlinedIcon from "@mui/icons-material/GroupOutlined";
 import DarkModeOutlinedIcon from "@mui/icons-material/DarkModeOutlined";
@@ -13,6 +14,7 @@ import AdminOrders from "../components/AdminOrders";
 import AdminOverview from "../components/AdminOverview";
 import AdminUsers from "../components/AdminUsers";
 import CashierBoard from "../components/CashierBoard";
+import Stock from "../components/Stock";
 import Logo from "../components/Logo";
 import { AuthContext } from "../context/AuthContext";
 import { ThemeContext } from "../context/ThemeContext";
@@ -24,11 +26,13 @@ const ADMIN_PAGES = [
   { name: "Overview", icon: <DashboardOutlinedIcon />, tip: "Today at a glance" },
   { name: "Orders", icon: <ReceiptLongIcon />, tip: "Follow all the orders" },
   { name: "Menu", icon: <RestaurantMenuIcon />, tip: "Add, edit and delete dishes" },
+  { name: "Stock", icon: <Inventory2OutlinedIcon />, tip: "Ingredients and drinks" },
   { name: "Messages", icon: <MailOutlinedIcon />, tip: "Read the contact messages" },
   { name: "Users", icon: <GroupOutlinedIcon />, tip: "Choose the cashiers and admins" },
 ];
 const CASHIER_PAGES = [
   { name: "Orders", icon: <ReceiptLongIcon />, tip: "Move the orders step by step" },
+  { name: "Stock", icon: <Inventory2OutlinedIcon />, tip: "Ingredients and drinks" },
 ];
 
 // The app of the restaurant team. Hiding pages here is only for comfort:
@@ -75,7 +79,8 @@ function Staff() {
           <span className="muted">{user.name}</span>
         </header>
 
-        {!isAdmin && <CashierBoard />}
+        {!isAdmin && page === "Orders" && <CashierBoard />}
+        {page === "Stock" && <Stock />}
         {isAdmin && page === "Overview" && <AdminOverview />}
         {isAdmin && page === "Orders" && <AdminOrders />}
         {isAdmin && page === "Menu" && <AdminMenu />}

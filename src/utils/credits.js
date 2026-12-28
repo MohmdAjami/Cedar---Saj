@@ -1,4 +1,4 @@
-// The dish photos come from Wikimedia Commons. Their licenses ask us to name the authors.
+// The photos come from Wikimedia Commons. Their licenses ask us to name the authors.
 export const CREDITS = [
   {
     "dish": "Classic Hummus",
@@ -272,5 +272,292 @@ export const CREDITS = [
     "license": "CC0",
     "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
     "source": "https://commons.wikimedia.org/wiki/File:Pink_Lemonade.jpg"
+  },
+  {
+    "dish": "Pepsi",
+    "author": "Chris Woodrich",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Pepsi_355_ml,_591_ml,_and_710_ml,_Canada_(obverse),_2026-03-05.jpg"
+  },
+  {
+    "dish": "7 Up",
+    "author": "Connor J Williams",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:7up_1.jpg"
+  },
+  {
+    "dish": "Coca-Cola",
+    "author": "DYVER",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Coca_Cola_Flasche_-_Original_Taste.jpg"
+  },
+  {
+    "dish": "Diet Coke",
+    "author": "Connor J Williams",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Diet_coke_1.jpg"
+  },
+  {
+    "dish": "Sprite",
+    "author": "My100cans",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Evolution_of_Sprite_Bottles.JPG"
+  },
+  {
+    "dish": "Fanta Orange",
+    "author": "File:Mexican Fanta.jpg: Ty Konzak\nderivative work: Georgfotoart",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mexican_Fanta_b.jpg"
+  },
+  {
+    "dish": "Mirinda",
+    "author": "Vis M",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mirinda_bottles.jpg"
+  },
+  {
+    "dish": "Red Bull",
+    "author": "Thomas R. Schwarz",
+    "license": "CC BY-SA 3.0 at",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/at/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Red_Bull_Special_Editions.jpg"
+  },
+  {
+    "dish": "Mineral Water",
+    "author": "Alabama Extension",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Water_Bottle_(51308317077).jpg"
+  },
+  {
+    "dish": "Ayran",
+    "author": "Mavigogun",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Fresh_ayran.jpg"
+  },
+  {
+    "dish": "Fresh Orange Juice",
+    "author": "rawpixel.com",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Orangejuice.jpg"
+  },
+  {
+    "dish": "Lemon Iced Tea",
+    "author": "Melissa Doroquez",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Iced_Tea_from_flickr.jpg"
+  },
+  {
+    "dish": "Garlic",
+    "author": "Ivar Leidus",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Garlic_bulbs_and_cloves.jpg"
+  },
+  {
+    "dish": "Onions",
+    "author": "Colin",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mixed_onions.jpg"
+  },
+  {
+    "dish": "Tomatoes",
+    "author": "Goldlocki",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:TomateSanMarzano.jpg"
+  },
+  {
+    "dish": "Cucumbers",
+    "author": "Photo taken by Muu-karhu",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Kurkkuja.jpg"
+  },
+  {
+    "dish": "Eggplants",
+    "author": "JVRKPRASAD",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Eleven_long_purple_eggplants.jpg"
+  },
+  {
+    "dish": "Bell Peppers",
+    "author": "Kham Tran - www.khamtran.com",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Green-Yellow-Red-Pepper-2009.jpg"
+  },
+  {
+    "dish": "Parsley",
+    "author": "Tharish",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Parsley100.jpg"
+  },
+  {
+    "dish": "Mint",
+    "author": "Kham Tran - www.khamtran.com",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mint-leaves-2007.jpg"
+  },
+  {
+    "dish": "Lemons",
+    "author": "Elena Chochkova",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:P1030323.JPG"
+  },
+  {
+    "dish": "Chicken",
+    "author": "HKArchitect",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:PoussinOnHand.JPG"
+  },
+  {
+    "dish": "Lamb",
+    "author": "I would appreciate being notified if you use my work outside Wikimedia.\nDo not c",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Lamb_meat_(1).jpg"
+  },
+  {
+    "dish": "Minced Meat",
+    "author": "USDA",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Ground_beef_USDA.jpg"
+  },
+  {
+    "dish": "Sea Bream",
+    "author": "Amada44",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Goldbrasse_-_9379.jpg"
+  },
+  {
+    "dish": "Yogurt",
+    "author": "No machine-readable author provided. Rainer Zenz assumed (based on copyright cla",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Joghurt.jpg"
+  },
+  {
+    "dish": "Akkawi Cheese",
+    "author": "Yona Damari",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Akawi_Cheese.jpg"
+  },
+  {
+    "dish": "Halloumi Cheese",
+    "author": "Halloumislicefresh.jpg: J.P.Lon\nderivative work: Zlerman (talk)",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Halloumislice_zoom.jpg"
+  },
+  {
+    "dish": "Chickpeas",
+    "author": "Atudu",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bengal_gram,_chickpea_(_%E0%A6%9B%E0%A7%8B%E0%A6%B2%E0%A6%BE%E0%A6%B0_%E0%A6%A1%E0%A6%BE%E0%A6%B2).JPG"
+  },
+  {
+    "dish": "Tahini",
+    "author": "Gilabrand",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tahina.JPG"
+  },
+  {
+    "dish": "Olive Oil",
+    "author": "my friend",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Italian_olive_oil_2007.jpg"
+  },
+  {
+    "dish": "Flour",
+    "author": "Veganbaking.net from USA",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:All-Purpose_Flour_(4107895947).jpg"
+  },
+  {
+    "dish": "Bulgur",
+    "author": "Joyous!",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bulgur2.jpg"
+  },
+  {
+    "dish": "Za'atar",
+    "author": "Fshadid",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Closeup_image_of_za%27atar,_a_blend_of_origanum_syriacum_(hyssop,_sumac,_sesame_seeds_and_salt.jpg"
+  },
+  {
+    "dish": "Sumac",
+    "author": "User:Webaware",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Sumac.jpg"
+  },
+  {
+    "dish": "Pistachios",
+    "author": "THOR",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pistachio_vera.jpg"
+  },
+  {
+    "dish": "Walnuts",
+    "author": "Ivar Leidus",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Walnuts_-_whole_and_open_with_halved_kernel.jpg"
+  },
+  {
+    "dish": "Sugar",
+    "author": "Dietmar Rabich",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:W%C3%BCrfelzucker_--_2018_--_3564.jpg"
+  },
+  {
+    "dish": "Fava Beans",
+    "author": "Tuinboon_zaden_in_peul.jpg: User:Rasbak\nderivative work: Hohum at en.wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Fava_beans_1.jpg"
+  },
+  {
+    "dish": "Semolina",
+    "author": "PilotChicago",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Semolina_grains.jpg"
+  },
+  {
+    "dish": "Pomegranate Molasses",
+    "author": "El Mono Español",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pomegranate_molasses_in_a_chinese_spoon.jpg"
   }
 ];
