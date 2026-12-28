@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { formatPrice } from "../utils/storage";
 
 // Asks for a confirmation before the order is cancelled
-function CancelOrder({ onCancel }) {
+function CancelOrder({ order, onCancel }) {
   const [asking, setAsking] = useState(false);
 
   if (!asking) {
@@ -9,6 +10,7 @@ function CancelOrder({ onCancel }) {
   }
   return (
     <div className="row-buttons">
+      {order.paid && <strong>Give back {formatPrice(order.total)}</strong>}
       <button className="small-btn delete" onClick={onCancel}>Yes, cancel</button>
       <button className="small-btn" onClick={() => setAsking(false)}>Keep</button>
     </div>

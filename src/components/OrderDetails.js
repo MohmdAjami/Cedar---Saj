@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import CloseIcon from "@mui/icons-material/Close";
-import { countItems, orderNumber, statusLabel } from "../utils/orders";
+import Receipt from "./Receipt";
+import { countItems, itemsText, methodLabel, orderNumber, paymentLabel, statusLabel } from "../utils/orders";
 import { formatPrice } from "../utils/storage";
 
 // The full order in a panel on the right. The buttons are sent as children,
 // because the cashier and the admin do not have the same ones.
-function OrderDetails({ order, onClose, children }) {
+function OrderDetails({ order, onClose, onPay, children }) {
   useEffect(() => {
     const closeOnEscape = (e) => {
       if (e.key === "Escape") onClose();
@@ -32,29 +33,47 @@ function OrderDetails({ order, onClose, children }) {
         <div className="drawer-body">
           {order.notes && <p className="order-note"><strong>Note:</strong> {order.notes}</p>}
 
-          <h3>{countItems(order)} items</h3>
+          <h3>{itemsText(countItems(order))}</h3>
           <ul className="drawer-items">
             {order.items.map((item) => (
               <li key={item.id}>
                 <b>{item.qty}×</b>
-                <span>{item.name}</span>
+                <span>{item.name}{item.notes && <em className="item-notes">{item.notes}</em>}</span>
                 <span className="muted">{formatPrice(item.price * item.qty)}</span>
               </li>
             ))}
+            {order.discount > 0 && (
+              <li><b /><span>Discount</span><span className="muted">−{formatPrice(order.discount)}</span></li>
+            )}
             {order.deliveryFee > 0 && (
               <li><b /><span>Delivery</span><span className="muted">{formatPrice(order.deliveryFee)}</span></li>
             )}
           </ul>
           <p className="drawer-total">
-            <span>Total · {order.payment === "cash" ? "Cash" : "Card"}</span>
+            <span>Total <span className={order.paid ? "paid-mark" : "paid-mark no"}>{paymentLabel(order.payment)}, {order.paid ? "paid" : "not paid"}</span></span>
             <strong>{formatPrice(order.total)}</strong>
           </p>
+
+          {order.cashReceived !== null && (
+            <p className="muted">Received {formatPrice(order.cashReceived)}, change {formatPrice(order.cashReceived - order.total)}</p>
+          )}
+          {order.paymentRef && <p className="muted">Transfer number {order.paymentRef}</p>}
+          <div className="row-buttons">
+            {!order.paid && order.status !== "cancelled" && (
+              <>
+                <button className="small-btn" onClick={() => onPay("cash")}>Paid in cash</button>
+                <button className="small-btn" onClick={() => onPay("whish")}>Paid with Whish</button>
+              </>
+            )}
+            <button className="small-btn" onClick={() => window.print()}>Print</button>
+          </div>
 
           <h3>Customer</h3>
           <p>
             {order.name}<br />
-            <a href={`tel:${order.phone}`}>{order.phone}</a><br />
-            {order.method === "delivery" ? order.address : "Pick-up"}
+            {order.phone && <><a href={`tel:${order.phone}`}>{order.phone}</a><br /></>}
+            {methodLabel(order.method)}{order.address && `: ${order.address}`}
+            {order.wantedAt && <><br />Wanted at {order.wantedAt}</>}
           </p>
 
           <h3>Steps</h3>
@@ -72,6 +91,7 @@ function OrderDetails({ order, onClose, children }) {
         </div>
 
         {children && <footer>{children}</footer>}
+        <div className="print-only"><Receipt order={order} /></div>
       </aside>
     </div>
   );

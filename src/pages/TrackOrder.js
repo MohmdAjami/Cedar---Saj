@@ -11,7 +11,7 @@ import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import LoginNeeded from "../components/LoginNeeded";
 import { AuthContext } from "../context/AuthContext";
 import { API, errorMessage, withToken } from "../utils/api";
-import { isFinished, orderNumber, statusLabel, stepsOf } from "../utils/orders";
+import { isFinished, orderNumber, statusLabel, stepsOf, paymentLabel } from "../utils/orders";
 import { formatPrice } from "../utils/storage";
 import "../styles/TrackOrder.css";
 
@@ -181,7 +181,7 @@ function TrackOrder() {
                   {order.phone}
                   {isDelivery && <><br />{order.address}</>}
                 </p>
-                <p className="muted">Payment: {order.payment === "cash" ? "Cash" : "Card"}</p>
+                <p className="muted">Payment: {paymentLabel(order.payment)}{order.paid && " (paid)"}</p>
               </div>
             </div>
             {order.status === "received" && (

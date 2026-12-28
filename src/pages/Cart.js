@@ -205,6 +205,7 @@ function Cart() {
                 <label htmlFor="payment">Payment</label>
                 <select id="payment" name="payment" value={customer.payment} onChange={handleChange}>
                   <option value="cash">Cash on {customer.method === "delivery" ? "delivery" : "pick-up"}</option>
+                  <option value="whish">Whish on {customer.method === "delivery" ? "delivery" : "pick-up"}</option>
                   <option value="card">Card on {customer.method === "delivery" ? "delivery" : "pick-up"}</option>
                 </select>
               </div>

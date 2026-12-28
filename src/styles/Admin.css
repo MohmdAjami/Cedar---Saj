@@ -433,6 +433,14 @@
 @keyframes slide { from { transform: translateX(60px); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 
+.paid-mark { color: var(--green-light); font-weight: 600; font-size: 0.86rem; }
+.paid-mark.no { color: var(--terracotta); }
+.item-notes { display: block; color: var(--terracotta); font-size: 0.88rem; font-style: normal; font-weight: 600; }
+.collect { display: flex; flex-wrap: wrap; gap: 6px; }
+.collect p { flex-basis: 100%; margin: 0; font-weight: 600; }
+.collect .btn { flex: 1; padding: 9px 8px; }
+.drawer .row-buttons { flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+
 /* Each column scrolls alone, so the other steps stay on the screen */
 @media (min-width: 1241px) {
   .board-list {
@@ -481,6 +489,9 @@
   .sidebar { gap: 4px; }
 }
 
-@media (max-width: 380px) {
+/* The admin has many pages: on a phone the icons scroll sideways if they don't fit */
+@media (max-width: 480px) {
   .sidebar-brand { display: none; }
+  .sidebar nav { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .sidebar nav button { flex: none; }
 }

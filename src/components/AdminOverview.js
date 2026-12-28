@@ -30,6 +30,9 @@ function AdminOverview() {
   const isToday = (o) => new Date(o.createdAt).toDateString() === new Date().toDateString();
   const today = paid.filter(isToday);
 
+  // The money that arrived today, for closing the till in the evening
+  const moneyIn = (payment) => sum(today.filter((o) => o.paid && o.payment === payment));
+
   // Count how many times each dish was sold
   const sold = {};
   for (const order of paid) {
@@ -45,6 +48,13 @@ function AdminOverview() {
         <div className="stat"><strong>{today.length}</strong><span>Orders today</span></div>
         <div className="stat"><strong>{orders.filter((o) => !isFinished(o)).length}</strong><span>In progress now</span></div>
         <div className="stat"><strong>{formatPrice(sum(paid))}</strong><span>All sales</span></div>
+      </div>
+
+      <div className="stats four">
+        <div className="stat"><strong>{formatPrice(moneyIn("cash"))}</strong><span>Cash today</span></div>
+        <div className="stat"><strong>{formatPrice(moneyIn("whish"))}</strong><span>Whish today</span></div>
+        <div className="stat"><strong>{formatPrice(moneyIn("card"))}</strong><span>Card today</span></div>
+        <div className="stat"><strong>{formatPrice(sum(orders.filter((o) => !o.paid && o.status !== "cancelled")))}</strong><span>Still to collect</span></div>
       </div>
 
       <div className="panel">

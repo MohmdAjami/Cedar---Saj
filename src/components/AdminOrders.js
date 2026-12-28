@@ -4,7 +4,7 @@ import CancelOrder from "./CancelOrder";
 import OrderDetails from "./OrderDetails";
 import { AuthContext } from "../context/AuthContext";
 import { API, errorMessage, withToken } from "../utils/api";
-import { canCancel, countItems, isFinished, itemsLine, orderNumber, statusLabel } from "../utils/orders";
+import { canCancel, countItems, isFinished, itemsLine, itemsText, methodLabel, orderNumber, paymentLabel, statusLabel } from "../utils/orders";
 import { formatPrice } from "../utils/storage";
 
 function AdminOrders() {
@@ -41,6 +41,16 @@ function AdminOrders() {
     await fetchOrders();
   };
 
+  const handlePay = async (id, payment) => {
+    setError("");
+    try {
+      await axios.put(`${API}/orders/${id}/pay`, { payment }, withToken(user));
+    } catch (err) {
+      setError(errorMessage(err, "Failed to save the payment."));
+    }
+    await fetchOrders();
+  };
+
   const openOrder = orders.find((order) => order.id === openId);
   const shown = orders.filter((order) => {
     if (filter === "active") return !isFinished(order);
@@ -73,15 +83,15 @@ function AdminOrders() {
                 <td>
                   <strong>{order.name}</strong>
                   <span className="muted">{order.phone}</span>
-                  <span className="muted">{order.method === "delivery" ? order.address : "Pick-up"}</span>
+                  <span className="muted">{order.method === "delivery" ? order.address : methodLabel(order.method)}</span>
                 </td>
                 <td>
-                  <strong>{countItems(order)} items</strong>
+                  <strong>{itemsText(countItems(order))}</strong>
                   <span className="muted ticket-items">{itemsLine(order)}</span>
                 </td>
                 <td>
                   <strong>{formatPrice(order.total)}</strong>
-                  <span className="muted">{order.payment === "cash" ? "Cash" : "Card"}</span>
+                  <span className="muted">{paymentLabel(order.payment)}, {order.paid ? "paid" : "not paid"}</span>
                 </td>
                 <td>
                   <span className={`pill ${order.status}`}>{statusLabel(order.status, order.method)}</span>
@@ -98,8 +108,8 @@ function AdminOrders() {
       </div>
 
       {openOrder && (
-        <OrderDetails order={openOrder} onClose={() => setOpenId(null)}>
-          {canCancel(openOrder) && <CancelOrder onCancel={() => handleCancel(openOrder.id)} />}
+        <OrderDetails order={openOrder} onClose={() => setOpenId(null)} onPay={(payment) => handlePay(openOrder.id, payment)}>
+          {canCancel(openOrder) && <CancelOrder order={openOrder} onCancel={() => handleCancel(openOrder.id)} />}
         </OrderDetails>
       )}
     </>

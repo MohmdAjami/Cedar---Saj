@@ -5,7 +5,7 @@ import CancelOrder from "./CancelOrder";
 import OrderDetails from "./OrderDetails";
 import { AuthContext } from "../context/AuthContext";
 import { API, errorMessage, withToken } from "../utils/api";
-import { canCancel, countItems, isFinished, itemsLine, orderNumber } from "../utils/orders";
+import { canCancel, countItems, isFinished, itemsLine, itemsText, methodLabel, orderNumber, paymentLabel, stepsOf } from "../utils/orders";
 import { formatPrice } from "../utils/storage";
 
 const COLUMNS = [
@@ -65,6 +65,28 @@ function CashierBoard() {
   };
 
   const nextButton = (order) => {
+    const steps = stepsOf(order.method);
+    const isLast = steps.indexOf(order.status) === steps.length - 2;
+    // The last step of an unpaid order: the cashier says how the money arrived
+    if (isLast && !order.paid) {
+      const choices = order.payment === "card" ? ["cash", "whish", "card"] : ["cash", "whish"];
+      return (
+        <div className="collect">
+          <p>Collect {formatPrice(order.total)}</p>
+          {choices.map((payment) => (
+            <button
+              key={payment}
+              className={payment === order.payment ? "btn btn-primary" : "btn btn-outline"}
+              data-tip={`${order.method === "delivery" ? "Delivered" : "Picked up"} and paid`}
+              disabled={busyId === order.id}
+              onClick={() => send(order, "next", { status: order.status, payment })}
+            >
+              {paymentLabel(payment)}
+            </button>
+          ))}
+        </div>
+      );
+    }
     const action = nextAction(order);
     return (
       <button
@@ -102,7 +124,10 @@ function CashierBoard() {
                         <span className={waited > order.estimate ? "waited late" : "waited"}>{waited} min</span>
                       </span>
                       <span className="ticket-info">
-                        {order.method === "delivery" ? "Delivery" : "Pick-up"} · {countItems(order)} items · {formatPrice(order.total)}
+                        {order.name !== "Walk-in" && `${order.name}, `}{methodLabel(order.method)}, {itemsText(countItems(order))}{order.wantedAt && <b>, for {order.wantedAt}</b>}
+                      </span>
+                      <span className={order.paid ? "paid-mark" : "paid-mark no"}>
+                        {formatPrice(order.total)} {order.paid ? `paid, ${paymentLabel(order.payment)}` : "to collect"}
                       </span>
                       <span className="ticket-items">{itemsLine(order)}</span>
                       {order.notes && <span className="order-note">{order.notes}</span>}
@@ -118,9 +143,9 @@ function CashierBoard() {
       </div>
 
       {openOrder && (
-        <OrderDetails order={openOrder} onClose={() => setOpenId(null)}>
+        <OrderDetails order={openOrder} onClose={() => setOpenId(null)} onPay={(payment) => send(openOrder, "pay", { payment })}>
           {!isFinished(openOrder) && nextButton(openOrder)}
-          {canCancel(openOrder) && <CancelOrder onCancel={() => send(openOrder, "cancel", {})} />}
+          {canCancel(openOrder) && <CancelOrder order={openOrder} onCancel={() => send(openOrder, "cancel", {})} />}
         </OrderDetails>
       )}
     </>
