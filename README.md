@@ -18,8 +18,8 @@ Cedar & Saj is a full-stack restaurant ordering website. Customers browse a Leba
 |-----|------------------|
 | **Visitor** | Browse, search, filter and sort the menu, fill the cart, send a contact message, sign up, log in |
 | **Customer** | Everything above + place orders, follow them live, cancel an order before it is prepared, customer dashboard, edit profile |
-| **Cashier** | Own dashboard: a board that moves each order one step at a time, cancel an order before it leaves |
-| **Admin** | Own dashboard: sales overview, follow every order and who moved it, add / edit / delete dishes with an image, read and delete messages, choose the cashiers and admins |
+| **Cashier** | Own dashboard: a board that moves each order one step at a time, open the full order, cancel it before it leaves, count the stock |
+| **Admin** | Own dashboard: sales overview, follow every order and who moved it, add / edit / delete dishes and stock items with an image, read and delete messages, choose the cashiers and admins |
 
 Also included: responsive design, dark / light theme, favourites and cart saved in the browser.
 
@@ -39,11 +39,11 @@ Cedar---Saj/
 ├── backend/
 │   ├── server.js             # the API
 │   ├── config.js             # connection to MySQL
-│   ├── database.sql          # tables, relationships and the 39 dishes
+│   ├── database.sql          # tables, relationships and the 51 dishes and drinks, and the stock
 │   └── images/               # images uploaded by the admin
 ├── public/                   # index.html and the food photos
 ├── src/
-│   ├── components/           # NavBar, MenuCard, CashierBoard, AdminOrders, AdminMenu, AdminMessages, AdminUsers...
+│   ├── components/           # NavBar, MenuCard, CashierBoard, Stock, CartBar, AdminOrders, AdminMenu, AdminMessages, AdminUsers...
 │   ├── context/              # AuthContext, CartContext, ThemeContext
 │   ├── pages/                # Home, Menu, Cart, TrackOrder, Login, Account, Staff...
 │   ├── styles/
@@ -57,8 +57,11 @@ Cedar---Saj/
 ```
 users 1 ──── many orders 1 ──── many order_items many ──── 1 menu_items
 orders 1 ──── many order_steps
+menu_items 1 ──── 0..1 stock_items
 messages (contact form)
 ```
+
+The soft drinks are linked to the stock: an order takes them from it, a cancelled order gives them back, and an empty drink shows **Sold out** on the menu. The team counts the ingredients by hand.
 
 An order moves one step at a time, and the server refuses to skip a step:
 
@@ -71,6 +74,7 @@ An order moves one step at a time, and the server refuses to skip a step:
 | `order_items.order_id` → `orders.id` | `CASCADE`: the items of the order are deleted |
 | `order_steps.order_id` → `orders.id` | `CASCADE`: the steps of the order are deleted |
 | `order_steps.user_id` → `users.id` | `SET NULL`: the step stays without a name |
+| `stock_items.menu_item_id` → `menu_items.id` | `SET NULL`: the item stays in the stock |
 | `order_items.menu_item_id` → `menu_items.id` | `SET NULL`: old orders keep the name and price of the dish |
 
 ## API
@@ -89,6 +93,10 @@ An order moves one step at a time, and the server refuses to skip a step:
 | GET | `/orders` | Cashier, admin | All the orders with their steps |
 | PUT | `/orders/:id/next` | Cashier | Move the order to its next step |
 | PUT | `/orders/:id/cancel` | Cashier, admin | Cancel before the order leaves |
+| GET | `/stock` | Cashier, admin | Ingredients and drinks |
+| PUT | `/stock/:id/quantity` | Cashier, admin | Something arrived (+) or was used (−) |
+| POST | `/stock` | Admin | Add an item |
+| PUT, DELETE | `/stock/:id` | Admin | Edit or delete an item |
 | POST | `/messages` | Everybody | Send a message |
 | GET | `/messages` | Admin | Read the messages |
 | DELETE | `/messages/:id` | Admin | Delete a message |
@@ -181,6 +189,9 @@ UPDATE users SET role = 'admin' WHERE email = 'your@email.com';
 
 ### Cashier board
 ![Cashier board](docs/screenshots/cashier.jpg)
+
+### Stock
+![Stock](docs/screenshots/stock.jpg)
 
 ### Dark mode and mobile
 ![Dark mode](docs/screenshots/dark-mode.jpg)
