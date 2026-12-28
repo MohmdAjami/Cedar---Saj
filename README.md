@@ -1,10 +1,12 @@
 # Cedar & Saj – Lebanese Restaurant Ordering System
 
-**CSCI426 Advanced Web Programming – Project Phase 1 (Fall 2026)**
+**CSCI426 Advanced Web Programming – Project Phase 2 (Fall 2026-2027)**
 
-Cedar & Saj is a responsive restaurant ordering website built with **ReactJS**. Customers can browse a Lebanese menu, search and filter dishes, save favourites, add dishes to a cart, place an order for delivery or pick-up, and follow the order live on a tracking page.
+Cedar & Saj is a full-stack restaurant ordering website. Customers browse a Lebanese menu, create an account, order for delivery or pick-up and follow the order live. The restaurant team manages the orders, the menu, the messages and the users from an admin dashboard.
 
-🔗 **Live demo:** https://mohmdajami.github.io/Cedar---Saj/
+- **Frontend:** ReactJS, hosted on GitHub Pages: https://mohmdajami.github.io/Cedar---Saj/
+- **Backend:** Node.js + Express, hosted on Railway: https://backend-production-392e8a97.up.railway.app
+- **Database:** MySQL
 
 ![Home page](docs/screenshots/home.jpg)
 
@@ -12,112 +14,167 @@ Cedar & Saj is a responsive restaurant ordering website built with **ReactJS**. 
 
 ## Features
 
-| Page | Route | What it does |
-|------|-------|--------------|
-| **Home** | `/` | Hero section, "how it works" steps, popular dishes loaded from JSON, guest reviews |
-| **Menu** *(dynamic page)* | `/menu` | Dishes fetched from `public/data/menu.json`; live search, category filter, vegetarian and favourites filters, sorting by price / rating / name |
-| **Services** | `/services` | Delivery, take-away, dine-in, catering and events; opening hours; FAQ accordion |
-| **About** | `/about` | Restaurant story, values, timeline and team |
-| **Contact** | `/contact` | Controlled form with validation and a success message |
-| **Cart** | `/cart` | Change quantities, remove items, delivery or pick-up, validated checkout form |
-| **Track Order** | `/track` | Live progress bar and steps (received → preparing → on the way → delivered), order history, search by order number |
-| **404** | `*` | Friendly "page not found" page |
+| Who | What they can do |
+|-----|------------------|
+| **Visitor** | Browse, search, filter and sort the menu, fill the cart, send a contact message, sign up, log in |
+| **Customer** | Everything above + place orders, follow them live, cancel an order before it is prepared, customer dashboard, edit profile |
+| **Admin** | Everything above + admin dashboard: change the status of orders, add / edit / delete dishes with an image, read and delete messages, change user roles |
 
-Also included:
+Also included: responsive design, dark / light theme, favourites and cart saved in the browser.
 
-- **Responsive design** for desktop, tablet and mobile, with a hamburger menu on small screens
-- **Dark / light theme** shared with `useContext` and remembered in `localStorage`
-- **Cart, favourites and orders saved** in `localStorage`, so nothing is lost on page refresh
-- Cart badge in the NavBar showing the number of items
+## Technologies
 
-## Technologies Used
-
-- **ReactJS** (Create React App) – components, props, JSX, `.map()` with keys
-- **React Hooks** – `useState`, `useEffect`, `useContext`
-- **React Router** (`react-router-dom`) – `BrowserRouter`, `Routes`, `Route`, `Link`, `NavLink`
-- **MUI Icons** (`@mui/icons-material`) with Emotion
-- **CSS3** – one CSS file per component, CSS variables, Flexbox, Grid, media queries
-- **JSON + Fetch API** – menu data loaded from `public/data/menu.json`
-- **localStorage** – `JSON.stringify` / `JSON.parse` with `try/catch`
-- **Git & GitHub** – version control; **GitHub Actions + GitHub Pages** – hosting
+| Part | Technologies |
+|------|--------------|
+| Frontend | ReactJS (`useState`, `useEffect`, `useContext`), React Router, Axios, MUI Icons, CSS3 |
+| Backend | Node.js, Express, mysql2, cors, Multer (image upload), fs |
+| Database | MySQL (phpMyAdmin / XAMPP on the computer, Railway online) |
+| Tools | Git, GitHub, GitHub Actions |
 
 ## Project Structure
 
 ```
-cedar-table/
-├── public/
-│   ├── data/menu.json        # menu data (18 dishes)
-│   ├── images/               # food illustrations (SVG)
-│   └── index.html
+Cedar---Saj/
+├── backend/
+│   ├── server.js             # the API
+│   ├── config.js             # connection to MySQL
+│   ├── database.sql          # tables, relationships and the 18 dishes
+│   └── images/               # images uploaded by the admin
+├── public/                   # index.html and the food drawings
 ├── src/
-│   ├── components/           # NavBar, Footer, MenuCard, SectionTitle, Logo, ScrollToTop
-│   ├── context/              # ThemeContext, CartContext
-│   ├── pages/                # Home, Menu, Services, About, Contact, Cart, TrackOrder, NotFound
-│   ├── styles/               # one CSS file per component/page
-│   ├── utils/storage.js      # localStorage helpers + price formatting
-│   ├── App.js                # routes
-│   └── index.js
-├── docs/screenshots/
+│   ├── components/           # NavBar, MenuCard, AdminOrders, AdminMenu, AdminMessages, AdminUsers...
+│   ├── context/              # AuthContext, CartContext, ThemeContext
+│   ├── pages/                # Home, Menu, Cart, TrackOrder, Login, Account, Admin...
+│   ├── styles/
+│   ├── utils/                # api.js, orders.js, storage.js
+│   └── App.js                # routes
 └── .github/workflows/deploy.yml
 ```
 
+## Database
+
+```
+users 1 ──── many orders 1 ──── many order_items many ──── 1 menu_items
+messages (contact form)
+```
+
+| Relationship | When the parent is deleted |
+|--------------|----------------------------|
+| `orders.user_id` → `users.id` | `CASCADE`: the orders of the user are deleted |
+| `order_items.order_id` → `orders.id` | `CASCADE`: the items of the order are deleted |
+| `order_items.menu_item_id` → `menu_items.id` | `SET NULL`: old orders keep the name and price of the dish |
+
+## API
+
+| Method | Route | Who | Purpose |
+|--------|-------|-----|---------|
+| POST | `/signup`, `/login` | Everybody | Create an account, log in |
+| POST | `/logout` | Logged in | Log out |
+| GET, PUT | `/profile` | Logged in | Read or edit my details |
+| GET | `/menu` | Everybody | List the dishes |
+| POST | `/menu` | Admin | Add a dish |
+| PUT, DELETE | `/menu/:id` | Admin | Edit or delete a dish |
+| POST | `/orders` | Logged in | Place an order |
+| GET | `/my-orders` | Logged in | My orders |
+| PUT | `/my-orders/:id/cancel` | Logged in | Cancel my order |
+| GET | `/orders` | Admin | All the orders |
+| PUT | `/orders/:id/status` | Admin | Change the status |
+| POST | `/messages` | Everybody | Send a message |
+| GET | `/messages` | Admin | Read the messages |
+| DELETE | `/messages/:id` | Admin | Delete a message |
+| GET | `/users` | Admin | List the users |
+| PUT | `/users/:id/role` | Admin | Change a role |
+
+**Login and roles.** Passwords are saved as SHA2 hashes. At login the server creates a secret token, saves it in the `users` table and sends it to React, which adds it to the `Authorization` header of each request. In `server.js`, `checkLogin` finds the user of the token and `checkAdmin` checks the role before a protected route runs.
+
 ## Setup Instructions
 
-**Requirements:** [Node.js](https://nodejs.org/) 18 or newer and npm.
+**Requirements:** [Node.js](https://nodejs.org/) 20 or newer and [XAMPP](https://www.apachefriends.org/).
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/MohmdAjami/Cedar---Saj.git
 cd Cedar---Saj
+```
 
-# 2. Install the dependencies
+**1. Database**
+
+1. Start **Apache** and **MySQL** in the XAMPP Control Panel and open http://localhost/phpmyadmin.
+2. Create a database called `cedar_saj` with the collation `utf8mb4_general_ci`.
+3. Open it, click **Import**, choose `backend/database.sql` and click **Import**.
+
+**2. Backend** (port 5000)
+
+```bash
+cd backend
 npm install
-
-# 3. Start the development server (opens http://localhost:3000)
 npm start
+```
 
-# 4. Build for production (output in the build/ folder)
-npm run build
+**3. Frontend** (port 3000), in a second terminal in the main folder
+
+```bash
+npm install
+npm start
+```
+
+**4. First admin**
+
+Sign up on the website, then run this in the **SQL** tab of phpMyAdmin with your email and refresh the website. This admin can then change the role of the other users from the dashboard.
+
+```sql
+UPDATE users SET role = 'admin' WHERE email = 'your@email.com';
 ```
 
 ## Deployment
 
-The site deploys to **GitHub Pages** automatically with GitHub Actions (`.github/workflows/deploy.yml`):
+**Backend and database (Railway)**
 
-1. Push the code to the `main` branch.
-2. On GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions** (one time only).
-3. Every push to `main` builds the app and publishes it at https://mohmdajami.github.io/Cedar---Saj/.
+1. Create a project on Railway and add a **MySQL** database.
+2. Import `backend/database.sql` into it. The database is private, so the tables were imported once from inside the Railway project.
+3. Add a service called `backend` and deploy the `backend` folder to it with the Railway CLI (`railway up`).
+4. Add these variables to the service (`MySQL` is the name of the database service):
 
-The workflow sets `PUBLIC_URL` to the repository name, and `BrowserRouter` uses it as its `basename`. It also copies `index.html` to `404.html` so links like `/menu` still work after a page refresh.
+   | Variable | Value |
+   |----------|-------|
+   | `DB_HOST` | `${{MySQL.MYSQLHOST}}` |
+   | `DB_PORT` | `${{MySQL.MYSQLPORT}}` |
+   | `DB_USER` | `${{MySQL.MYSQLUSER}}` |
+   | `DB_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
+   | `DB_NAME` | `${{MySQL.MYSQLDATABASE}}` |
+
+5. Add a **Volume** to the service with the mount path `/app/images`, so uploaded images are kept after each deployment.
+6. In **Settings → Networking**, generate a domain.
+7. In **Settings → Deploy**, set the **Restart Policy** to **Always**: if MySQL closes the connection, the server stops and Railway starts it again.
+
+**Frontend (GitHub Pages)**
+
+1. `REACT_APP_API_URL` in `.github/workflows/deploy.yml` is the link of the backend (without `/` at the end).
+2. In **Settings → Pages**, the **Source** must be **GitHub Actions**.
+3. Push to `main`: the workflow builds the app and publishes it.
 
 ## Screenshots
 
-### Menu – search, filter and sort
+### Log in and customer dashboard
+![Login page](docs/screenshots/login.jpg)
+![Customer dashboard](docs/screenshots/account.jpg)
+
+### Menu, cart and order tracking
 ![Menu page](docs/screenshots/menu.jpg)
-![Menu filtered by Grills, sorted by price](docs/screenshots/menu-filtered.jpg)
-
-### Cart and checkout
 ![Cart page](docs/screenshots/cart.jpg)
-
-### Live order tracking
 ![Track order page](docs/screenshots/track-order.jpg)
 
-### Services, About and Contact
-![Services page](docs/screenshots/services.jpg)
-![About page](docs/screenshots/about.jpg)
-![Contact form sent](docs/screenshots/contact.jpg)
+### Admin dashboard
+![Orders](docs/screenshots/admin-orders.jpg)
+![Menu management](docs/screenshots/admin-menu.jpg)
+![Users and roles](docs/screenshots/admin-users.jpg)
 
-### Dark mode
+### Dark mode and mobile
 ![Dark mode](docs/screenshots/dark-mode.jpg)
-
-### Mobile
-![Mobile views: home, navigation menu, menu and cart](docs/screenshots/mobile.jpg)
+![Mobile](docs/screenshots/mobile.jpg)
 
 ## Notes
 
-- Phase 1 is **frontend only**. Orders and messages are stored in the browser (`localStorage`). A backend will be added in a later phase.
-- Order tracking runs in **demo mode** (1 second = 1 minute) so every step can be seen quickly.
-- The restaurant, its address, team and reviews are **fictional**. The food illustrations were drawn for this project as SVG files.
+The restaurant, its address, team and reviews are **fictional**. The food illustrations were drawn for this project as SVG files.
 
 ## Team
 
