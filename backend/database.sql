@@ -88,6 +88,22 @@ CREATE TABLE messages (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- What the restaurant has: ingredients and drinks. A drink is linked to its
+-- menu item, so each sale lowers its quantity. The CHECK refuses a negative stock.
+CREATE TABLE stock_items (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  category VARCHAR(50) NOT NULL,
+  quantity DECIMAL(8,2) NOT NULL,
+  unit VARCHAR(20) NOT NULL,
+  low_level DECIMAL(8,2) NOT NULL,         -- at this quantity it is time to buy more
+  image VARCHAR(255) NULL,
+  menu_item_id INT NULL UNIQUE,
+  CONSTRAINT chk_stock CHECK (quantity >= 0),
+  CONSTRAINT fk_stock_dish FOREIGN KEY (menu_item_id) REFERENCES menu_items(id)
+    ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 INSERT INTO menu_items
   (id, name, arabic, category, price, image, description, vegetarian, spicy, popular, rating, prep_time)
 VALUES
@@ -120,13 +136,67 @@ VALUES
   (27, 'Mezze Platter', 'مازة مشكلة', 'Mezze', 18, 'images/mezze-platter.jpg', 'Hummus, tabbouleh, falafel, kibbeh and more on one big plate. Made for sharing.', 0, 0, 1, 4.9, 15),
   (28, 'Lamb Shish Plate', 'صحن لحم مشوي', 'Grills', 16, 'images/shish-plate.jpg', 'Grilled lamb cubes with rice, bulgur, fries and grilled pepper.', 0, 0, 0, 4.7, 20),
   (29, 'Taouk Plate', 'صحن طاووق', 'Grills', 14.5, 'images/taouk-plate.jpg', 'Grilled chicken cubes with bulgur, tomato salad and flatbread.', 0, 0, 0, 4.8, 18),
-  (30, 'Fish Sayadieh', 'صيادية سمك', 'Mains', 17, 'images/sayadieh.jpg', 'Whole fish over spiced rice with caramelised onions, a specialty of the coast.', 0, 0, 0, 4.7, 25),
-  (31, 'Mloukhieh with Rice', 'ملوخية مع رز', 'Mains', 13, 'images/mloukhieh.jpg', 'Jute leaves cooked with garlic, coriander and chicken, served over rice.', 0, 0, 0, 4.6, 18),
-  (32, 'Msakhan', 'مسخن', 'Mains', 14, 'images/msakhan.jpg', 'Chicken with sumac, onions and roasted nuts on warm bread.', 0, 0, 0, 4.8, 20),
+  (30, 'Fish Sayadieh', 'صيادية سمك', 'Main Dishes', 17, 'images/sayadieh.jpg', 'Whole fish over spiced rice with caramelised onions, a specialty of the coast.', 0, 0, 0, 4.7, 25),
+  (31, 'Mloukhieh with Rice', 'ملوخية مع رز', 'Main Dishes', 13, 'images/mloukhieh.jpg', 'Jute leaves cooked with garlic, coriander and chicken, served over rice.', 0, 0, 0, 4.6, 18),
+  (32, 'Msakhan', 'مسخن', 'Main Dishes', 14, 'images/msakhan.jpg', 'Chicken with sumac, onions and roasted nuts on warm bread.', 0, 0, 0, 4.8, 20),
   (33, 'Pistachio Baklava', 'بقلاوة بالفستق', 'Desserts', 5.5, 'images/pistachio-baklava.jpg', 'A thick slice of nut baklava covered with pistachios.', 1, 0, 0, 4.7, 3),
   (34, 'Knefeh in Kaake', 'كنافة بكعكة', 'Desserts', 5, 'images/knefeh-kaake.jpg', 'The Beirut breakfast: warm cheese knefeh inside sesame bread.', 1, 0, 1, 4.9, 8),
   (35, 'Halawet El Jibn', 'حلاوة الجبن', 'Desserts', 6, 'images/halawet-el-jibn.jpg', 'Soft sweet cheese rolls filled with cream, with pistachios and syrup.', 1, 0, 0, 4.8, 5),
   (36, 'Osmaliyeh', 'عثملية', 'Desserts', 7, 'images/osmaliyeh.jpg', 'Crispy golden kadayif filled with cream and topped with pistachios.', 1, 0, 0, 4.7, 6),
   (37, 'Madlouka', 'مدلوقة', 'Desserts', 6.5, 'images/madlouka.jpg', 'Soft semolina with cream and plenty of pistachios.', 1, 0, 0, 4.7, 5),
   (38, 'Awamat', 'عوامات', 'Desserts', 4.5, 'images/awamat.jpg', 'Golden fried dough balls, crispy outside and soft inside.', 1, 0, 0, 4.6, 8),
-  (39, 'Pink Lemonade', 'ليموناضة زهرية', 'Drinks', 4, 'images/pink-lemonade.jpg', 'Cold lemonade with red berries and ice.', 1, 0, 0, 4.5, 3);
+  (39, 'Pink Lemonade', 'ليموناضة زهرية', 'Drinks', 4, 'images/pink-lemonade.jpg', 'Cold lemonade with red berries and ice.', 1, 0, 0, 4.5, 3),
+  (40, 'Pepsi', 'بيبسي', 'Soft Drinks', 1.5, 'images/pepsi.jpg', 'Ice cold Pepsi.', 1, 0, 1, 4.8, 1),
+  (41, '7 Up', 'سفن أب', 'Soft Drinks', 1.5, 'images/7up.jpg', 'Ice cold lemon and lime 7 Up.', 1, 0, 1, 4.8, 1),
+  (42, 'Coca-Cola', 'كوكا كولا', 'Soft Drinks', 1.5, 'images/coca-cola.jpg', 'The classic glass bottle, ice cold.', 1, 0, 0, 4.8, 1),
+  (43, 'Diet Coke', 'دايت كولا', 'Soft Drinks', 1.5, 'images/diet-coke.jpg', 'The Coca-Cola taste without sugar.', 1, 0, 0, 4.5, 1),
+  (44, 'Sprite', 'سبرايت', 'Soft Drinks', 1.5, 'images/sprite.jpg', 'Fresh lemon and lime Sprite.', 1, 0, 0, 4.6, 1),
+  (45, 'Fanta Orange', 'فانتا برتقال', 'Soft Drinks', 1.5, 'images/fanta.jpg', 'Sparkling orange Fanta.', 1, 0, 0, 4.6, 1),
+  (46, 'Mirinda', 'ميرندا', 'Soft Drinks', 1.5, 'images/mirinda.jpg', 'Sparkling orange Mirinda.', 1, 0, 0, 4.7, 1),
+  (47, 'Red Bull', 'ريد بول', 'Soft Drinks', 3, 'images/red-bull.jpg', 'Energy drink, served cold.', 1, 0, 0, 4.4, 1),
+  (48, 'Mineral Water', 'مياه معدنية', 'Soft Drinks', 1, 'images/water.jpg', 'Still water, small bottle.', 1, 0, 0, 4.9, 1),
+  (49, 'Ayran', 'عيران', 'Drinks', 2.5, 'images/ayran.jpg', 'Cold salted yogurt drink. Perfect with grills and lahm bi ajin.', 1, 0, 0, 4.8, 2),
+  (50, 'Fresh Orange Juice', 'عصير برتقال', 'Drinks', 3.5, 'images/orange-juice.jpg', 'Oranges squeezed when you order.', 1, 0, 0, 4.9, 3),
+  (51, 'Lemon Iced Tea', 'شاي مثلج', 'Drinks', 3, 'images/iced-tea.jpg', 'Black tea with lemon and lots of ice.', 1, 0, 0, 4.5, 2);
+
+INSERT INTO stock_items
+  (name, category, quantity, unit, low_level, image, menu_item_id)
+VALUES
+  ('Pepsi', 'Drinks', 96, 'bottles', 24, 'images/pepsi.jpg', 40),
+  ('7 Up', 'Drinks', 72, 'bottles', 24, 'images/7up.jpg', 41),
+  ('Coca-Cola', 'Drinks', 60, 'bottles', 24, 'images/coca-cola.jpg', 42),
+  ('Diet Coke', 'Drinks', 40, 'bottles', 12, 'images/diet-coke.jpg', 43),
+  ('Sprite', 'Drinks', 48, 'bottles', 12, 'images/sprite.jpg', 44),
+  ('Fanta Orange', 'Drinks', 36, 'bottles', 12, 'images/fanta.jpg', 45),
+  ('Mirinda', 'Drinks', 54, 'bottles', 12, 'images/mirinda.jpg', 46),
+  ('Red Bull', 'Drinks', 8, 'cans', 12, 'images/red-bull.jpg', 47),
+  ('Mineral Water', 'Drinks', 120, 'bottles', 48, 'images/water.jpg', 48),
+  ('Garlic', 'Vegetables', 12, 'kg', 4, 'images/stock/garlic.jpg', NULL),
+  ('Onions', 'Vegetables', 30, 'kg', 10, 'images/stock/onions.jpg', NULL),
+  ('Tomatoes', 'Vegetables', 25, 'kg', 10, 'images/stock/tomatoes.jpg', NULL),
+  ('Cucumbers', 'Vegetables', 18, 'kg', 8, 'images/stock/cucumbers.jpg', NULL),
+  ('Eggplants', 'Vegetables', 14, 'kg', 6, 'images/stock/eggplants.jpg', NULL),
+  ('Bell Peppers', 'Vegetables', 9, 'kg', 4, 'images/stock/peppers.jpg', NULL),
+  ('Parsley', 'Vegetables', 6, 'kg', 5, 'images/stock/parsley.jpg', NULL),
+  ('Mint', 'Vegetables', 1.5, 'kg', 2, 'images/stock/mint.jpg', NULL),
+  ('Lemons', 'Vegetables', 22, 'kg', 8, 'images/stock/lemons.jpg', NULL),
+  ('Chicken', 'Meat & Fish', 28, 'kg', 10, 'images/stock/chicken.jpg', NULL),
+  ('Lamb', 'Meat & Fish', 16, 'kg', 8, 'images/stock/lamb.jpg', NULL),
+  ('Minced Meat', 'Meat & Fish', 7, 'kg', 8, 'images/stock/minced-meat.jpg', NULL),
+  ('Sea Bream', 'Meat & Fish', 10, 'kg', 4, 'images/stock/sea-bream.jpg', NULL),
+  ('Yogurt', 'Dairy', 15, 'kg', 6, 'images/stock/yogurt.jpg', NULL),
+  ('Akkawi Cheese', 'Dairy', 11, 'kg', 5, 'images/stock/akkawi.jpg', NULL),
+  ('Halloumi Cheese', 'Dairy', 8, 'kg', 3, 'images/stock/halloumi.jpg', NULL),
+  ('Chickpeas', 'Pantry', 35, 'kg', 10, 'images/stock/chickpeas.jpg', NULL),
+  ('Tahini', 'Pantry', 12, 'kg', 5, 'images/stock/tahini.jpg', NULL),
+  ('Olive Oil', 'Pantry', 40, 'L', 15, 'images/stock/olive-oil.jpg', NULL),
+  ('Flour', 'Pantry', 75, 'kg', 25, 'images/stock/flour.jpg', NULL),
+  ('Bulgur', 'Pantry', 20, 'kg', 8, 'images/stock/bulgur.jpg', NULL),
+  ('Za''atar', 'Pantry', 6, 'kg', 2, 'images/stock/zaatar.jpg', NULL),
+  ('Sumac', 'Pantry', 3, 'kg', 1, 'images/stock/sumac.jpg', NULL),
+  ('Pistachios', 'Pantry', 5, 'kg', 2, 'images/stock/pistachios.jpg', NULL),
+  ('Walnuts', 'Pantry', 0, 'kg', 2, 'images/stock/walnuts.jpg', NULL),
+  ('Sugar', 'Pantry', 24, 'kg', 10, 'images/stock/sugar.jpg', NULL),
+  ('Fava Beans', 'Pantry', 14, 'kg', 5, 'images/stock/fava-beans.jpg', NULL),
+  ('Semolina', 'Pantry', 10, 'kg', 4, 'images/stock/semolina.jpg', NULL),
+  ('Pomegranate Molasses', 'Pantry', 4, 'L', 2, 'images/stock/pomegranate-molasses.jpg', NULL);

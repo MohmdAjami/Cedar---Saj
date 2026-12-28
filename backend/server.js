@@ -54,7 +54,7 @@ const upload = multer({
 });
 
 // Two kinds of images are stored in the Image column:
-//   "images/hummus.svg"  -> a drawing from the React project, sent as it is
+//   "images/hummus.jpg"  -> a photo from the React project, sent as it is
 //   "img-1765901.png"    -> uploaded by the admin, sent as base64
 function readImage(fileName) {
   if (!fileName) return null;
@@ -69,7 +69,7 @@ function readImage(fileName) {
   return `data:image/${type};base64,` + fs.readFileSync(filePath).toString("base64");
 }
 
-// Delete an uploaded image (the drawings of the React project are never deleted)
+// Delete an uploaded image (the photos of the React project are never deleted)
 function deleteImage(fileName) {
   if (!fileName || !fileName.startsWith("img-")) return;
   fs.unlink(path.join(imagesDir, path.basename(fileName)), (err) => {
@@ -245,8 +245,11 @@ app.put("/users/:id/role", checkLogin, checkAdmin, (req, res) => {
 
 app.get("/menu", (req, res) => {
   const q =
-    "SELECT id, name, arabic, category, price, image, description, vegetarian, " +
-    "spicy, popular, rating, prep_time AS prepTime FROM menu_items ORDER BY id";
+    "SELECT menu_items.id, menu_items.name, arabic, menu_items.category, price, " +
+    "menu_items.image, description, vegetarian, spicy, popular, rating, " +
+    "prep_time AS prepTime, stock_items.quantity AS stock " +
+    "FROM menu_items LEFT JOIN stock_items ON stock_items.menu_item_id = menu_items.id " +
+    "ORDER BY menu_items.id";
   db.query(q, (err, data) => {
     if (err) return databaseError(res, err);
     for (const d of data) {
@@ -257,6 +260,8 @@ app.get("/menu", (req, res) => {
       d.vegetarian = d.vegetarian === 1;
       d.spicy = d.spicy === 1;
       d.popular = d.popular === 1;
+      // Only the drinks are counted. A dish cooked in the kitchen has no stock (null).
+      d.stock = d.stock === null ? null : Number(d.stock);
     }
     return res.json(data);
   });
@@ -410,6 +415,22 @@ function sendOrders(res, orders) {
   });
 }
 
+// The bottles and cans of an order, counted by drink
+const SOLD_DRINKS =
+  "UPDATE stock_items INNER JOIN (SELECT menu_item_id, SUM(qty) AS qty FROM order_items " +
+  "WHERE order_id = ? GROUP BY menu_item_id) AS sold ON sold.menu_item_id = stock_items.menu_item_id ";
+
+// A cancelled order gives its drinks back to the stock
+function returnDrinks(orderId) {
+  const q = SOLD_DRINKS + "SET stock_items.quantity = stock_items.quantity + sold.qty";
+  db.query(q, [orderId], (err) => {
+    if (err) console.log(err);
+  });
+}
+
+// The CHECK of stock_items refused a negative quantity (3819 in MySQL, 4025 in MariaDB)
+const isStockTooLow = (err) => err.errno === 3819 || err.errno === 4025;
+
 const SELECT_ORDERS =
   "SELECT orders.id, orders.name, orders.phone, orders.method, orders.address, " +
   "orders.payment, orders.notes, orders.delivery_fee AS deliveryFee, orders.total, " +
@@ -506,8 +527,20 @@ app.post("/orders", checkLogin, (req, res) => {
           db.query("DELETE FROM orders WHERE id = ?", [orderId], () => {});
           return databaseError(res, err3);
         }
-        saveStep(orderId, req.user.id, "received");
-        return res.status(201).json({ id: orderId, total, estimate, method });
+
+        // 4. Take its drinks from the stock. If one is missing, MySQL changes nothing.
+        const q4 = SOLD_DRINKS + "SET stock_items.quantity = stock_items.quantity - sold.qty";
+        db.query(q4, [orderId], (err4) => {
+          if (err4) {
+            db.query("DELETE FROM orders WHERE id = ?", [orderId], () => {});
+            if (isStockTooLow(err4)) {
+              return res.status(409).json({ error: "Sorry, we don't have enough of a drink in your cart." });
+            }
+            return databaseError(res, err4);
+          }
+          saveStep(orderId, req.user.id, "received");
+          return res.status(201).json({ id: orderId, total, estimate, method });
+        });
       });
     });
   });
@@ -523,6 +556,7 @@ app.put("/my-orders/:id/cancel", checkLogin, (req, res) => {
       return res.status(400).json({ error: "This order can no longer be cancelled." });
     }
     saveStep(req.params.id, req.user.id, "cancelled");
+    returnDrinks(req.params.id);
     return res.json({ message: "Order cancelled" });
   });
 });
@@ -571,7 +605,150 @@ app.put("/orders/:id/cancel", checkLogin, checkStaff, (req, res) => {
       return res.status(400).json({ error: "This order can no longer be cancelled." });
     }
     saveStep(id, req.user.id, "cancelled");
+    returnDrinks(id);
     return res.json({ message: "Order cancelled" });
+  });
+});
+
+// ---------------------------------------------------------------
+// Stock: the team counts it, only admins add, edit and delete items
+// ---------------------------------------------------------------
+
+app.get("/stock", checkLogin, checkStaff, (req, res) => {
+  const q =
+    "SELECT id, name, category, quantity, unit, low_level AS lowLevel, image, " +
+    "menu_item_id AS menuItemId FROM stock_items ORDER BY name";
+  db.query(q, (err, data) => {
+    if (err) return databaseError(res, err);
+    for (const item of data) {
+      item.quantity = Number(item.quantity);
+      item.lowLevel = Number(item.lowLevel);
+      item.image = readImage(item.image);
+    }
+    return res.json(data);
+  });
+});
+
+// Cashier and admin: something arrived (+5) or was used (-5). React sends the
+// difference and not the new total, so a sale at the same moment is not lost.
+app.put("/stock/:id/quantity", checkLogin, checkStaff, (req, res) => {
+  const amount = Number(req.body.amount);
+  if (!amount || Math.abs(amount) > 100000) {
+    return res.status(400).json({ error: "Please enter a valid quantity." });
+  }
+
+  const q = "UPDATE stock_items SET quantity = quantity + ? WHERE id = ?";
+  db.query(q, [amount, req.params.id], (err, result) => {
+    if (err && isStockTooLow(err)) {
+      return res.status(400).json({ error: "You cannot use more than what is left." });
+    }
+    if (err) return databaseError(res, err);
+    if (result.affectedRows === 0) return res.status(404).json({ error: "Item not found." });
+    return res.json({ message: "Stock updated" });
+  });
+});
+
+// Read the stock item sent by the form (FormData sends everything as text)
+function readStockItem(body) {
+  return {
+    name: text(body.name),
+    category: text(body.category),
+    unit: text(body.unit),
+    lowLevel: Number(body.lowLevel),
+    menuItemId: Number(body.menuItemId) || null,
+  };
+}
+
+// Returns an error message, or "" if the item is correct
+function validateStockItem(item) {
+  if (!item.name || !item.category || !item.unit) return "Name, category and unit are required.";
+  if (!(item.lowLevel >= 0 && item.lowLevel <= 100000)) return "Please enter a valid low level.";
+  return "";
+}
+
+// The errors shared by the two routes below
+function stockError(res, err) {
+  if (err.code === "ER_DUP_ENTRY") {
+    return res.status(409).json({ error: "This menu item already has a stock." });
+  }
+  if (err.code === "ER_NO_REFERENCED_ROW_2") {
+    return res.status(400).json({ error: "This menu item does not exist." });
+  }
+  return databaseError(res, err);
+}
+
+app.post("/stock", checkLogin, checkAdmin, upload.single("image"), (req, res) => {
+  const image = req.file ? req.file.filename : null;
+  const item = readStockItem(req.body);
+  const quantity = Number(req.body.quantity);
+  const problem =
+    validateStockItem(item) ||
+    (quantity >= 0 && quantity <= 100000 ? "" : "Please enter a valid quantity.");
+  if (problem) {
+    deleteImage(image);
+    return res.status(400).json({ error: problem });
+  }
+
+  const q =
+    "INSERT INTO stock_items (name, category, quantity, unit, low_level, image, menu_item_id) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?)";
+  const values = [item.name, item.category, quantity, item.unit, item.lowLevel, image, item.menuItemId];
+  db.query(q, values, (err, data) => {
+    if (err) {
+      deleteImage(image);
+      return stockError(res, err);
+    }
+    return res.status(201).json({ id: data.insertId });
+  });
+});
+
+// The quantity is not changed here: that is the job of /stock/:id/quantity
+app.put("/stock/:id", checkLogin, checkAdmin, upload.single("image"), (req, res) => {
+  const { id } = req.params;
+  const newImage = req.file ? req.file.filename : null;
+  const item = readStockItem(req.body);
+  const problem = validateStockItem(item);
+  if (problem) {
+    deleteImage(newImage);
+    return res.status(400).json({ error: problem });
+  }
+
+  db.query("SELECT image FROM stock_items WHERE id = ?", [id], (err, rows) => {
+    if (err || rows.length === 0) {
+      deleteImage(newImage);
+      if (err) return databaseError(res, err);
+      return res.status(404).json({ error: "Item not found." });
+    }
+    const oldImage = rows[0].image;
+
+    const q =
+      "UPDATE stock_items SET name = ?, category = ?, unit = ?, low_level = ?, image = ?, " +
+      "menu_item_id = ? WHERE id = ?";
+    const values = [
+      item.name, item.category, item.unit, item.lowLevel, newImage || oldImage, item.menuItemId, id,
+    ];
+    db.query(q, values, (err2) => {
+      if (err2) {
+        deleteImage(newImage);
+        return stockError(res, err2);
+      }
+      if (newImage) deleteImage(oldImage);
+      return res.json({ message: "Item updated" });
+    });
+  });
+});
+
+app.delete("/stock/:id", checkLogin, checkAdmin, (req, res) => {
+  const { id } = req.params;
+  db.query("SELECT image FROM stock_items WHERE id = ?", [id], (err, rows) => {
+    if (err) return databaseError(res, err);
+    if (rows.length === 0) return res.status(404).json({ error: "Item not found." });
+
+    db.query("DELETE FROM stock_items WHERE id = ?", [id], (err2) => {
+      if (err2) return databaseError(res, err2);
+      deleteImage(rows[0].image);
+      return res.json({ message: "Item deleted" });
+    });
   });
 });
 
