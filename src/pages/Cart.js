@@ -1,12 +1,16 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import { AuthContext } from "../context/AuthContext";
 import { CartContext, DELIVERY_FEE } from "../context/CartContext";
+import { API, errorMessage, imageUrl, withToken } from "../utils/api";
+import { orderNumber } from "../utils/orders";
 import { formatPrice } from "../utils/storage";
 import "../styles/Contact.css";
 import "../styles/Cart.css";
@@ -14,13 +18,36 @@ import "../styles/Cart.css";
 const emptyCustomer = { name: "", phone: "", method: "delivery", address: "", payment: "cash", notes: "" };
 
 function Cart() {
-  const { cart, subtotal, changeQty, removeFromCart, clearCart, placeOrder } = useContext(CartContext);
-  const [customer, setCustomer] = useState(emptyCustomer);
+  const { cart, subtotal, changeQty, removeFromCart, clearCart, refreshCart } = useContext(CartContext);
+  const { user } = useContext(AuthContext);
+  const [customer, setCustomer] = useState({
+    ...emptyCustomer, name: user?.name || "", phone: user?.phone || "",
+  });
+  const [dishes, setDishes] = useState([]);
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
   const [errors, setErrors] = useState({});
   const [placedOrder, setPlacedOrder] = useState(null);
 
   const deliveryFee = customer.method === "delivery" ? DELIVERY_FEE : 0;
   const total = subtotal + deliveryFee;
+
+  // The images and the newest prices come from the menu
+  useEffect(() => {
+    const fetchMenu = async () => {
+      try {
+        const res = await axios.get(`${API}/menu`);
+        setDishes(res.data);
+        refreshCart(res.data);
+      } catch (err) {
+        console.log(err);
+      }
+    };
+    fetchMenu();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const imageOf = (id) => dishes.find((dish) => dish.id === id)?.image;
 
   const handleChange = (e) => {
     setCustomer({ ...customer, [e.target.name]: e.target.value });
@@ -36,15 +63,24 @@ function Cart() {
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = validate();
     setErrors(newErrors);
-    if (Object.keys(newErrors).length === 0) {
-      const order = placeOrder(customer);
-      setPlacedOrder(order);
-      setCustomer(emptyCustomer);
+    setError("");
+    if (Object.keys(newErrors).length > 0) return;
+
+    setSending(true);
+    try {
+      // Only the ids and quantities are sent: the server knows the prices
+      const items = cart.map((item) => ({ id: item.id, qty: item.qty }));
+      const res = await axios.post(`${API}/orders`, { ...customer, items }, withToken(user));
+      setPlacedOrder(res.data);
+      clearCart();
+    } catch (err) {
+      setError(errorMessage(err, "Your order was not sent. Please try again."));
     }
+    setSending(false);
   };
 
   if (placedOrder) {
@@ -54,10 +90,10 @@ function Cart() {
           <CheckCircleIcon />
           <h1>Shukran, your order is confirmed!</h1>
           <p>
-            Order number <strong>{placedOrder.id}</strong> · Total {formatPrice(placedOrder.total)}
+            Order number <strong>{orderNumber(placedOrder.id)}</strong> · Total {formatPrice(placedOrder.total)}
           </p>
           <p>
-            Estimated {placedOrder.customer.method === "delivery" ? "delivery" : "pick-up"} time:{" "}
+            Estimated {placedOrder.method === "delivery" ? "delivery" : "pick-up"} time:{" "}
             <strong>{placedOrder.estimate} minutes</strong>
           </p>
           <div className="success-buttons">
@@ -101,7 +137,7 @@ function Cart() {
 
             {cart.map((item) => (
               <div className="cart-item" key={item.id}>
-                <img src={`${process.env.PUBLIC_URL}/${item.image}`} alt={item.name} />
+                <img src={imageUrl(imageOf(item.id))} alt={item.name} />
                 <div className="cart-item-info">
                   <h3>{item.name}</h3>
                   <span>{formatPrice(item.price)} each</span>
@@ -119,7 +155,15 @@ function Cart() {
             ))}
           </div>
 
-          <form className="checkout" onSubmit={handleSubmit} noValidate>
+          {!user && (
+            <div className="checkout">
+              <h2>Almost there</h2>
+              <p>Log in or create an account to place your order. Your cart will wait for you.</p>
+              <Link to="/login" className="btn btn-primary">Log In or Sign Up</Link>
+            </div>
+          )}
+
+          {user && <form className="checkout" onSubmit={handleSubmit} noValidate>
             <h2>Your details</h2>
 
             <div className="method-toggle">
@@ -168,10 +212,11 @@ function Cart() {
               </div>
             </div>
 
-            <button type="submit" className="btn btn-primary place-btn">
-              Place Order · {formatPrice(total)}
+            {error && <p className="error">{error}</p>}
+            <button type="submit" className="btn btn-primary place-btn" disabled={sending}>
+              {sending ? "Sending..." : `Place Order · ${formatPrice(total)}`}
             </button>
-          </form>
+          </form>}
         </div>
 
         <aside className="summary">

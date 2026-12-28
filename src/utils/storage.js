@@ -1,7 +1,7 @@
 export const KEYS = {
   cart: "cedar-cart",
   favourites: "cedar-favourites",
-  orders: "cedar-orders",
+  user: "cedar-user",
   theme: "cedar-theme",
 };
 

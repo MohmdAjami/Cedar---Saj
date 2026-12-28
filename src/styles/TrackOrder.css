@@ -185,11 +185,8 @@ body[data-theme="dark"] .status {
   padding-top: 8px;
 }
 
-.demo-note {
-  margin: 20px 0 0;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  font-style: italic;
+.cancel-btn {
+  margin-top: 20px;
 }
 
 .order-history h2 {

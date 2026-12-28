@@ -8,18 +8,16 @@ export const DELIVERY_FEE = 2;
 export function CartProvider({ children }) {
   const [cart, setCart] = useState(() => load(KEYS.cart, []));
   const [favourites, setFavourites] = useState(() => load(KEYS.favourites, []));
-  const [orders, setOrders] = useState(() => load(KEYS.orders, []));
 
   useEffect(() => save(KEYS.cart, cart), [cart]);
   useEffect(() => save(KEYS.favourites, favourites), [favourites]);
-  useEffect(() => save(KEYS.orders, orders), [orders]);
 
   const addToCart = (item) => {
     const exists = cart.find((c) => c.id === item.id);
     if (exists) {
       setCart(cart.map((c) => (c.id === item.id ? { ...c, qty: c.qty + 1 } : c)));
     } else {
-      setCart([...cart, { id: item.id, name: item.name, price: item.price, image: item.image, prepTime: item.prepTime, qty: 1 }]);
+      setCart([...cart, { id: item.id, name: item.name, price: item.price, qty: 1 }]);
     }
   };
 
@@ -33,6 +31,17 @@ export function CartProvider({ children }) {
   const removeFromCart = (id) => setCart(cart.filter((c) => c.id !== id));
   const clearCart = () => setCart([]);
 
+  // Use the newest names and prices of the menu, and drop the deleted dishes
+  const refreshCart = (dishes) => {
+    const updated = cart
+      .map((c) => {
+        const dish = dishes.find((d) => d.id === c.id);
+        return dish ? { ...c, name: dish.name, price: dish.price } : null;
+      })
+      .filter((c) => c !== null);
+    setCart(updated);
+  };
+
   const cartCount = cart.reduce((sum, c) => sum + c.qty, 0);
   const subtotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
 
@@ -44,29 +53,11 @@ export function CartProvider({ children }) {
     }
   };
 
-  const placeOrder = (customer) => {
-    const longestPrep = Math.max(...cart.map((c) => c.prepTime || 10));
-    const order = {
-      id: "CS-" + Date.now().toString().slice(-6),
-      items: cart,
-      customer: customer,
-      subtotal: subtotal,
-      deliveryFee: customer.method === "delivery" ? DELIVERY_FEE : 0,
-      total: subtotal + (customer.method === "delivery" ? DELIVERY_FEE : 0),
-      placedAt: Date.now(),
-      estimate: longestPrep + (customer.method === "delivery" ? 20 : 5),
-    };
-    setOrders([order, ...orders]);
-    clearCart();
-    return order;
-  };
-
   return (
     <CartContext.Provider
       value={{
-        cart, cartCount, subtotal, addToCart, changeQty, removeFromCart, clearCart,
+        cart, cartCount, subtotal, addToCart, changeQty, removeFromCart, clearCart, refreshCart,
         favourites, toggleFavourite,
-        orders, placeOrder,
       }}
     >
       {children}
